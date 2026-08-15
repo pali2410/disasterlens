@@ -1,0 +1,15 @@
+node_modules/
+.env
+.DS_Store
+dist/
+build/
+*.log
+session.json
+session-state.json
+credentials.json
+brain_memory.json
+geocache/
+browser-sessions/
+storage/
+.tempmediaStorage/
+.user_uploaded/

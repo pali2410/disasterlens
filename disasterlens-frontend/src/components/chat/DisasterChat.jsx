@@ -1,0 +1,562 @@
+import { useState, useRef, useEffect, useCallback } from "react";
+import { useDisasterStore } from "../../store/useDisasterStore";
+import {
+  Bot,
+  Send,
+  Trash2,
+  Zap,
+  AlertTriangle,
+  ShieldAlert,
+  Users,
+  MapPin,
+  Clock,
+} from "lucide-react";
+
+const QUICK_PROMPTS = [
+  {
+    icon: AlertTriangle,
+    label: "Risk Assessment",
+    q: "What are the critical risks and danger zones for this disaster? Give me a detailed threat analysis.",
+  },
+  {
+    icon: ShieldAlert,
+    label: "Evacuation Plan",
+    q: "What is the optimal evacuation plan for this area? Include routes, shelters, and priority populations.",
+  },
+  {
+    icon: Users,
+    label: "Casualty Estimate",
+    q: "Based on the location, disaster type, and available data, estimate potential casualties and affected population.",
+  },
+  {
+    icon: MapPin,
+    label: "Emergency Services",
+    q: "What emergency services are needed immediately? How should they be coordinated and deployed?",
+  },
+  {
+    icon: Zap,
+    label: "Immediate Actions",
+    q: "List the top 10 most critical immediate actions that need to be taken RIGHT NOW in order of priority.",
+  },
+  {
+    icon: Clock,
+    label: "72-Hour Timeline",
+    q: "Give me a detailed 72-hour response timeline with specific milestones, resources needed, and expected outcomes.",
+  },
+];
+
+export default function DisasterChat() {
+  const { selectedEvent } = useDisasterStore();
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState("");
+  const [streaming, setStreaming] = useState(false);
+  const [streamingText, setStreamingText] = useState("");
+  const bottomRef = useRef(null);
+  const inputRef = useRef(null);
+  const abortRef = useRef(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, streamingText]);
+
+  useEffect(() => {
+    if (selectedEvent) {
+      setMessages([
+        {
+          role: "assistant",
+          content: `**DisasterLens AI** is ready to analyze **${selectedEvent.title || "this event"}**.\n\nI have full access to all event data. Ask me anything  evacuations, casualty estimates, emergency coordination, risk assessment, or response planning.`,
+          id: Date.now(),
+        },
+      ]);
+      setStreamingText("");
+    }
+  }, [selectedEvent?.id]);
+
+  const sendMessage = useCallback(
+    async (text) => {
+      const userText = (text || input).trim();
+      if (!userText || streaming) return;
+      setInput("");
+      const userMsg = { role: "user", content: userText, id: Date.now() };
+      const newMessages = [...messages, userMsg];
+      setMessages(newMessages);
+      setStreaming(true);
+      setStreamingText("");
+      if (abortRef.current) abortRef.current();
+      let fullText = "";
+      let aborted = false;
+      abortRef.current = () => {
+        aborted = true;
+      };
+      try {
+        const res = await fetch("http://127.0.0.1:3005/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            event: selectedEvent || null,
+            messages: newMessages.map((m) => ({
+              role: m.role,
+              content: m.content,
+            })),
+          }),
+        });
+        if (!res.ok) throw new Error("Server error");
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (!aborted) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop();
+          for (const line of lines) {
+            if (!line.startsWith("data: ")) continue;
+            try {
+              const parsed = JSON.parse(line.slice(6));
+              if (parsed.token) {
+                fullText += parsed.token;
+                setStreamingText(fullText);
+              }
+              if (parsed.done || parsed.error) {
+                const finalText = parsed.error
+                  ? `Error: ${parsed.error}`
+                  : fullText;
+                setMessages((prev) => [
+                  ...prev,
+                  { role: "assistant", content: finalText, id: Date.now() },
+                ]);
+                setStreamingText("");
+                setStreaming(false);
+                return;
+              }
+            } catch {}
+          }
+        }
+        if (fullText)
+          setMessages((prev) => [
+            ...prev,
+            { role: "assistant", content: fullText, id: Date.now() },
+          ]);
+        setStreamingText("");
+        setStreaming(false);
+      } catch (e) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: `**Connection Error**: Could not reach backend. Make sure the server is running.\n\nError: ${e.message}`,
+            id: Date.now(),
+          },
+        ]);
+        setStreamingText("");
+        setStreaming(false);
+      }
+    },
+    [input, messages, selectedEvent, streaming],
+  );
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+  const clearChat = () => {
+    setMessages([]);
+    setStreamingText("");
+    if (abortRef.current) abortRef.current();
+    setStreaming(false);
+  };
+  const fmt = (text) => text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/^#{1,3}\s(.+)$/gm, '<div style="font-weight:800;font-size:15px;color:var(--text);margin:12px 0 6px">$1</div>')
+    .replace(/^[*] (.+)$/gm, '<div style="padding-left:14px;margin:2px 0;position:relative"><span style="position:absolute;left:2px;color:var(--violet)">•</span> $1</div>')
+    .replace(/^[-] (.+)$/gm, '<div style="padding-left:14px;margin:2px 0;position:relative"><span style="position:absolute;left:2px;color:var(--violet)">-</span> $1</div>')
+    .replace(/^\d+\. (.+)$/gm, '<div style="padding-left:14px;margin:2px 0">$&</div>')
+    .replace(/\n{2,}/g, '<br/><br/>').replace(/\n/g, '<br/>')
+
+  return (
+    <div style={{ display:'flex', flexDirection:'column', height:'100%', background:'var(--surface)', color:'var(--text)' }}>
+      {/* Header */}
+      <div style={{ padding:'14px 16px', borderBottom:'1px solid var(--border-2)', flexShrink:0, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+          <div style={{ width:34, height:34, borderRadius:10, background:'var(--violet-dim)', border:'1px solid var(--violet)', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <Bot size={18} style={{ color:'var(--violet)' }} />
+          </div>
+          <div>
+            <div style={{ fontWeight:800, fontSize:13, color:'var(--text)' }}>DisasterLens AI</div>
+            <div style={{ fontSize:10, color: selectedEvent ? 'var(--emerald)' : 'var(--text-dim)', display:'flex', alignItems:'center', gap:4 }}>
+              <div style={{ width:6, height:6, borderRadius:'50%', background: selectedEvent ? 'var(--emerald)' : 'var(--text-dim)' }} />
+              {selectedEvent ? `Analyzing: ${(selectedEvent.title||'').substring(0,30)}...` : 'No event selected'}
+            </div>
+          </div>
+        </div>
+        {messages.length > 0 && <button onClick={clearChat} style={{ background:'none', border:'none', cursor:'pointer', color:'var(--text-dim)', padding:6, borderRadius:6, display:'flex' }}><Trash2 size={14}/></button>}
+      </div>
+      {/* Event Banner */}
+      {selectedEvent && (
+        <div style={{ padding:'8px 14px', background:'var(--violet-dim)', borderBottom:'1px solid var(--border)', flexShrink:0 }}>
+          <div style={{ fontSize:10, fontWeight:700, color:'var(--violet)', textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:3 }}>Active Event Context</div>
+          <div style={{ fontSize:11, fontWeight:600, color:'var(--text)', lineHeight:1.4 }}>{selectedEvent.title}</div>
+          <div style={{ fontSize:10, color:'var(--text-muted)', marginTop:3, display:'flex', gap:10 }}>
+            <span>{selectedEvent.type||'Unknown'}</span><span>•</span>
+            <span>Priority: {selectedEvent.priorityScore||'N/A'}/100</span><span>•</span>
+            <span>{selectedEvent.locationName||selectedEvent.country||'Unknown'}</span>
+          </div>
+        </div>
+      )}
+      {/* Messages */}
+      <div
+        style={{
+          flex: 1,
+          overflowY: "auto",
+          padding: "12px 14px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 12,
+        }}
+      >
+        {messages.length === 0 && (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              flex: 1,
+              gap: 16,
+              paddingBottom: 20,
+            }}
+          >
+            <div
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: 16,
+                background: "var(--violet-dim)",
+                border: "1px solid var(--violet)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Bot size={28} style={{ color: "var(--violet)" }} />
+            </div>
+            <div style={{ textAlign: "center" }}>
+              <div
+                style={{
+                  fontWeight: 700,
+                  fontSize: 14,
+                  color: "var(--text)",
+                  marginBottom: 6,
+                }}
+              >
+                DisasterLens AI
+              </div>
+              <div
+                style={{
+                  fontSize: 12,
+                  color: "var(--text-muted)",
+                  lineHeight: 1.5,
+                }}
+              >
+                {selectedEvent
+                  ? "Ask anything about this disaster event."
+                  : "Select a disaster event from the Live Feed to begin."}
+              </div>
+            </div>
+            {selectedEvent && (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 8,
+                  width: "100%",
+                  marginTop: 4,
+                }}
+              >
+                {QUICK_PROMPTS.map((qp, i) => (
+                  <button
+                    key={i}
+                    onClick={() => sendMessage(qp.q)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: "9px 11px",
+                      background: "var(--surface-2)",
+                      border: "1px solid var(--border)",
+                      borderRadius: 10,
+                      cursor: "pointer",
+                      textAlign: "left",
+                      transition: "all 0.15s",
+                      color: "var(--text)",
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = "var(--violet)";
+                      e.currentTarget.style.background = "var(--violet-dim)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = "var(--border)";
+                      e.currentTarget.style.background = "var(--surface-2)";
+                    }}
+                  >
+                    <qp.icon
+                      size={13}
+                      style={{ color: "var(--violet)", flexShrink: 0 }}
+                    />
+                    <span
+                      style={{ fontSize: 11, fontWeight: 600, lineHeight: 1.3 }}
+                    >
+                      {qp.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {messages.map((msg) => (
+          <div
+            key={msg.id}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 6,
+              alignItems: msg.role === "user" ? "flex-end" : "flex-start",
+              marginBottom: 6,
+            }}
+          >
+            {msg.role === "assistant" && (
+              <div
+                style={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  color: "var(--violet)",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.06em",
+                  paddingLeft: 4,
+                }}
+              >
+                DisasterLens AI
+              </div>
+            )}
+            <div
+              style={{
+                maxWidth: "92%",
+                padding: msg.role === "user" ? "10px 16px" : "14px 18px",
+                borderRadius:
+                  msg.role === "user"
+                    ? "18px 18px 4px 18px"
+                    : "4px 18px 18px 18px",
+                background:
+                  msg.role === "user"
+                    ? "linear-gradient(135deg, var(--violet), #7047C4)"
+                    : "var(--surface-2)",
+                border:
+                  msg.role === "user" ? "none" : "1px solid var(--border-2)",
+                boxShadow:
+                  msg.role === "user"
+                    ? "0 4px 12px rgba(139,92,246,0.3)"
+                    : "0 4px 12px rgba(0,0,0,0.2)",
+                fontSize: 13.5,
+                lineHeight: 1.6,
+                color: msg.role === "user" ? "#fff" : "var(--text)",
+                fontWeight: msg.role === "user" ? 500 : 400,
+              }}
+              dangerouslySetInnerHTML={{ __html: fmt(msg.content) }}
+            />
+          </div>
+        ))}
+        {streaming && (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 4,
+              alignItems: "flex-start",
+            }}
+          >
+            <div
+              style={{
+                fontSize: 10,
+                fontWeight: 700,
+                color: "var(--violet)",
+                textTransform: "uppercase",
+                letterSpacing: "0.06em",
+                paddingLeft: 2,
+              }}
+            >
+              DisasterLens AI
+            </div>
+            <div
+              style={{
+                maxWidth: "95%",
+                padding: "11px 14px",
+                borderRadius: "4px 14px 14px 14px",
+                background: "var(--surface-2)",
+                border: "1px solid var(--violet)",
+                fontSize: 13,
+                lineHeight: 1.65,
+                color: "var(--text)",
+              }}
+            >
+              {streamingText ? (
+                <span
+                  dangerouslySetInnerHTML={{ __html: fmt(streamingText) }}
+                />
+              ) : (
+                <span style={{ color: "var(--text-dim)" }}>Thinking...</span>
+              )}
+              <span
+                style={{
+                  display: "inline-block",
+                  width: 2,
+                  height: 14,
+                  background: "var(--violet)",
+                  marginLeft: 2,
+                  verticalAlign: "middle",
+                }}
+                className="animate-pulse"
+              />
+            </div>
+          </div>
+        )}
+        <div ref={bottomRef} />
+      </div>
+      {/* Quick prompts row */}
+      {messages.length > 0 && selectedEvent && (
+        <div
+          style={{
+            padding: "8px 14px",
+            borderTop: "1px solid var(--border)",
+            flexShrink: 0,
+            display: "flex",
+            gap: 6,
+            overflowX: "auto",
+          }}
+        >
+          {QUICK_PROMPTS.slice(0, 4).map((qp, i) => (
+            <button
+              key={i}
+              onClick={() => sendMessage(qp.q)}
+              disabled={streaming}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 5,
+                padding: "5px 10px",
+                background: "var(--surface-2)",
+                border: "1px solid var(--border)",
+                borderRadius: 20,
+                cursor: streaming ? "not-allowed" : "pointer",
+                whiteSpace: "nowrap",
+                fontSize: 10,
+                fontWeight: 600,
+                color: "var(--text-muted)",
+                flexShrink: 0,
+                transition: "all 0.15s",
+                opacity: streaming ? 0.5 : 1,
+              }}
+              onMouseEnter={(e) => {
+                if (!streaming) {
+                  e.currentTarget.style.borderColor = "var(--violet)";
+                  e.currentTarget.style.color = "var(--violet)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = "var(--border)";
+                e.currentTarget.style.color = "var(--text-muted)";
+              }}
+            >
+              <qp.icon size={10} />
+              {qp.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {/* Input */}
+      <div
+        style={{
+          padding: "12px 14px",
+          borderTop: "1px solid var(--border)",
+          flexShrink: 0,
+        }}
+      >
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={
+              selectedEvent
+                ? `Ask about ${(selectedEvent.title || "").split(",")[0]}...`
+                : "Select an event first..."
+            }
+            disabled={streaming}
+            rows={1}
+            style={{
+              flex: 1,
+              resize: "none",
+              background: "var(--surface-2)",
+              border: "1px solid var(--border-2)",
+              borderRadius: 10,
+              color: "var(--text)",
+              fontSize: 13,
+              padding: "9px 12px",
+              outline: "none",
+              fontFamily: "inherit",
+              transition: "border-color 0.15s",
+              lineHeight: 1.5,
+              maxHeight: 100,
+              overflowY: "auto",
+              opacity: streaming ? 0.7 : 1,
+            }}
+            onFocus={(e) => (e.target.style.borderColor = "var(--violet)")}
+            onBlur={(e) => (e.target.style.borderColor = "var(--border-2)")}
+          />
+          <button
+            onClick={() => sendMessage()}
+            disabled={!input.trim() || streaming}
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 10,
+              flexShrink: 0,
+              background:
+                input.trim() && !streaming
+                  ? "var(--violet)"
+                  : "var(--surface-2)",
+              border:
+                "1px solid " +
+                (input.trim() && !streaming
+                  ? "var(--violet)"
+                  : "var(--border)"),
+              color: input.trim() && !streaming ? "#fff" : "var(--text-dim)",
+              cursor: input.trim() && !streaming ? "pointer" : "not-allowed",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              transition: "all 0.15s",
+            }}
+          >
+            <Send size={15} />
+          </button>
+        </div>
+        <div
+          style={{
+            fontSize: 10,
+            color: "var(--text-dim)",
+            marginTop: 6,
+            textAlign: "center",
+          }}
+        >
+          Powered by Qwen2:7b Enter to send Shift+Enter for new line
+        </div>
+      </div>
+    </div>
+  );
+}

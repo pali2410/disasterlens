@@ -1,0 +1,207 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* { box-sizing: border-box; scroll-behavior: smooth; }
+
+:root {
+  /* ── Sleek Graphite (Low and Dark, No Brown) ── */
+  --bg:         #121214; /* Deep Graphite Black */
+  --surface:    #1C1C1F; /* Dark Graphite */
+  --surface-2:  #27272A; /* Medium Graphite */
+  --border:     rgba(255, 255, 255, 0.08);
+  --border-2:   rgba(255, 255, 255, 0.15);
+
+  /* ── Text ── */
+  --text:       #F4F4F5; /* Crisp white */
+  --text-muted: #A1A1AA; /* Light gray */
+  --text-dim:   #71717A; /* Medium gray */
+
+  /* ── Accent palette (Vibrant but balanced) ── */
+  --amber:      #F59E0B;  /* amber-500 */
+  --amber-dim:  rgba(245, 158, 11, 0.15);
+  --rose:       #F43F5E;  /* rose-500 */
+  --rose-dim:   rgba(244, 63, 94, 0.15);
+  --sky:        #0EA5E9;  /* sky-500 */
+  --sky-dim:    rgba(14, 165, 233, 0.15);
+  --violet:     #8B5CF6;  /* violet-500 */
+  --violet-dim: rgba(139, 92, 246, 0.15);
+  --emerald:    #10B981;  /* emerald-500 */
+  --emerald-dim:rgba(16, 185, 129, 0.15);
+  --fuchsia:    #D946EF;  /* fuchsia-500 */
+  --fuchsia-dim:rgba(217, 70, 239, 0.15);
+  --orange:     #F97316;  /* orange-500 */
+  --orange-dim: rgba(249, 115, 22, 0.15);
+  --cyan:       #06B6D4;  /* cyan-500 */
+  --cyan-dim:   rgba(6, 182, 212, 0.15);
+
+  /* Legacy compat aliases */
+  --neu-bg:         var(--bg);
+  --neu-surface:    var(--surface);
+  --neu-surface-2:  var(--surface-2);
+  --neu-text:       var(--text);
+  --neu-text-light: var(--text-muted);
+  --neu-accent:     var(--amber);
+  --neu-accent-hover: #f0b55a;
+  --neu-border:     var(--border);
+}
+
+body {
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  margin: 0;
+}
+
+#root { color: var(--text); }
+
+/* ── Panel & card primitives ─────────────────────────────────── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.card:hover { border-color: var(--border-2); }
+.card.selected { border-color: var(--amber); background: var(--bg); }
+
+/* ── Chip/tag primitive ──────────────────────────────────────── */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.12s;
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+.chip:hover { color: var(--text); border-color: var(--border-2); }
+.chip.active { background: transparent; }
+
+/* ── Button primitive ────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.15s;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.btn:hover { border-color: var(--border-2); background: var(--surface); }
+.btn.btn-accent { background: var(--amber-dim); color: var(--amber); border-color: rgba(232,160,69,0.3); }
+.btn.btn-accent:hover { background: rgba(232,160,69,0.22); }
+
+/* ── Input primitive ─────────────────────────────────────────── */
+.input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 12px;
+  padding: 8px 12px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.input::placeholder { color: var(--text-dim); }
+.input:focus { border-color: var(--amber); }
+
+/* ── Select primitive ────────────────────────────────────────── */
+.select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 7px 10px;
+  outline: none;
+  appearance: none;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.select:focus { border-color: var(--amber); }
+.select option { background: var(--surface); color: var(--text); }
+
+/* ── Section divider label ───────────────────────────────────── */
+.section-label {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.10em;
+  margin-bottom: 6px;
+}
+
+/* Legacy compat (keep so old classes don't break) */
+.neu-flat, .neu-sm, .neu-floating { background: var(--surface); }
+.neu-pressed { background: var(--bg); }
+.neu-button { background: var(--surface-2); transition: background 0.15s; }
+.neu-button:hover { background: var(--surface); }
+.neu-button.active, .neu-button:active { background: var(--bg); color: var(--amber); }
+.neu-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+
+/* ── Hide ALL scrollbars globally ── */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; }
+
+.font-poppins { font-family: 'Poppins', sans-serif; }
+
+/* Ticker animation */
+@keyframes ticker {
+  0%   { transform: translateX(100vw); }
+  100% { transform: translateX(-100%); }
+}
+.animate-ticker { animation: ticker 35s linear infinite; }
+
+/* Fade in up */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fadeInUp { animation: fadeInUp 0.4s ease-out both; }
+
+/* Counter */
+@keyframes countUp {
+  from { opacity: 0; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.animate-countUp { animation: countUp 0.6s ease-out both; }
+
+/* Slide-in for EventDetail */
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+.animate-slideUp { animation: slideIn 0.22s ease-out both; }
+
+/* Slide down */
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-slideDown { animation: slideDown 0.18s ease-out both; }
+
+/* Leaflet map fix */
+.leaflet-container { font-family: 'Inter', sans-serif; }

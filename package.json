@@ -1,0 +1,13 @@
+{
+  "name": "disasterlens",
+  "version": "1.0.0",
+  "description": "DisasterLens — SIH Hackathon",
+  "scripts": {
+    "start": "concurrently --names \"BACKEND,FRONTEND\" --prefix-colors \"green,blue\" \"npm start --prefix social-agent-backend\" \"npm run dev --prefix disasterlens-frontend\"",
+    "backend": "npm start --prefix social-agent-backend",
+    "frontend": "npm run dev --prefix disasterlens-frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}
