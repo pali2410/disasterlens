@@ -7,6 +7,8 @@ import FilterPanel from './FilterPanel'
 import EventDetail from './EventDetail'
 import GlobalAIAnalyzer from '../global-ai/GlobalAIAnalyzer'
 import DisasterChat from '../chat/DisasterChat'
+import DristiAgent from '../dristi/DristiAgent'
+import DisasterPredictionModal from './DisasterPredictionModal'
 import clsx from 'clsx'
 
 export default function Dashboard() {
@@ -168,6 +170,12 @@ export default function Dashboard() {
       <div className="pointer-events-auto relative z-50">
         {selectedEvent && <EventDetail />}
       </div>
+
+      {/* Dristi Voice AI — invisible background agent */}
+      <DristiAgent />
+
+      {/* AI Early Warning & Disaster Prediction Modal */}
+      <DisasterPredictionModal />
     </div>
   )
 }

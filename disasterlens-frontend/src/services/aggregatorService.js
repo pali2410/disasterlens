@@ -183,6 +183,17 @@ export function buildStats(events) {
   return stats
 }
 
+const COUNTRY_ISO_MAP = {
+  in: 'india', us: 'united states', usa: 'united states', id: 'indonesia', jp: 'japan',
+  ph: 'philippines', pk: 'pakistan', bd: 'bangladesh', np: 'nepal', cn: 'china',
+  ru: 'russia', br: 'brazil', ca: 'canada', au: 'australia', mx: 'mexico',
+  gb: 'united kingdom', uk: 'united kingdom', de: 'germany', fr: 'france',
+  it: 'italy', es: 'spain', gr: 'greece', tr: 'turkey', mm: 'myanmar',
+  th: 'thailand', vn: 'vietnam', cl: 'chile', pe: 'peru', co: 'colombia',
+  af: 'afghanistan', ir: 'iran', iq: 'iraq', sy: 'syria', ua: 'ukraine',
+  za: 'south africa', ng: 'nigeria', eg: 'egypt', ke: 'kenya', et: 'ethiopia'
+};
+
 /**
  * Filter events by various criteria
  */
@@ -223,11 +234,21 @@ export function filterEvents(events, {
     if (sinceTs && ev.time && new Date(ev.time).getTime() < sinceTs) return false;
     
     if (searchText) {
-      const text = `${ev.title || ''} ${ev.country || ''} ${ev.state || ''}`;
+      // If this event was directly fetched for the active target scan, preserve it
+      if (ev.id?.startsWith('target-') || ev.source?.includes('Targeted')) {
+        return true;
+      }
+
+      const countryLower = (ev.country || '').toLowerCase();
+      const countryExpanded = COUNTRY_ISO_MAP[countryLower] || countryLower;
+      const text = `${ev.title || ''} ${ev.country || ''} ${countryExpanded} ${ev.state || ''} ${ev.city || ''} ${ev.locationName || ''}`;
       const isWordMatch = searchRegex && searchRegex.test(text);
       const isExactMatch = 
-        (ev.country && ev.country.toLowerCase() === searchLower) || 
-        (ev.state && ev.state.toLowerCase() === searchLower) ||
+        (countryLower === searchLower) || 
+        (countryExpanded === searchLower) ||
+        (ev.state && ev.state.toLowerCase() === searchLower) || 
+        (ev.city && ev.city.toLowerCase() === searchLower) ||
+        (ev.locationName && ev.locationName.toLowerCase() === searchLower) ||
         (ev.title && ev.title.toLowerCase().includes(searchLower));
       
       if (!isWordMatch && !isExactMatch) return false;

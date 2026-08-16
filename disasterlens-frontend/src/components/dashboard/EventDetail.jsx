@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
-import { X, ExternalLink, MapPin, Clock, Shield, AlertTriangle, Cpu, CheckSquare, Hospital, ShieldAlert, Flame, Home, Loader2, Map, ArrowLeft } from 'lucide-react'
+import { X, ExternalLink, MapPin, Clock, Shield, AlertTriangle, Cpu, CheckSquare, Hospital, ShieldAlert, Flame, Home, Loader2, Map, ArrowLeft, Mic } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { useDisasterStore } from '../../store/useDisasterStore'
 import { generateAIResponsePlan } from '../../services/aiGeocodingService'
 import { SERVICE_COLORS, SERVICE_ICONS } from '../../services/emergencyServicesService'
+import { getDristiEngine } from '../../services/dristiVoiceService'
 
 export default function EventDetail() {
   const { selectedEvent, clearSelectedEvent, nearbyServices, globeFocusMode, setSatelliteMode } = useDisasterStore()
@@ -187,14 +188,26 @@ export default function EventDetail() {
         {/* AI Response Support System */}
         <div className="mt-5 pt-5 border-t border-white/20">
           {!aiPlan && !loadingAi && (
-            <button 
-              onClick={handleGeneratePlan}
-              className="w-full neu-button rounded-xl p-4 flex flex-col items-center justify-center gap-2 transition-all border-none ring-1 ring-fuchsia-500/50 hover:ring-fuchsia-500"
-            >
-              <Cpu size={24} className="text-fuchsia-500 mb-1" />
-              <span className="font-extrabold text-[13px] uppercase tracking-wider text-[var(--neu-text)]">Generate AI Support Plan</span>
-              <span className="text-[11px] text-[var(--neu-text-light)] text-center px-4 font-bold">Deep analysis & immediate action response protocols</span>
-            </button>
+            <div className="flex gap-2">
+              <button 
+                onClick={handleGeneratePlan}
+                className="flex-1 neu-button rounded-xl p-4 flex flex-col items-center justify-center gap-2 transition-all border-none ring-1 ring-fuchsia-500/50 hover:ring-fuchsia-500"
+              >
+                <Cpu size={24} className="text-fuchsia-500 mb-1" />
+                <span className="font-extrabold text-[13px] uppercase tracking-wider text-[var(--neu-text)] text-center">Generate AI Plan</span>
+              </button>
+              
+              <button 
+                onClick={() => {
+                  const engine = getDristiEngine();
+                  if (engine) engine._onWakeDetected(true);
+                }}
+                className="flex-1 neu-button rounded-xl p-4 flex flex-col items-center justify-center gap-2 transition-all border-none ring-1 ring-emerald-500/50 hover:ring-emerald-500"
+              >
+                <Mic size={24} className="text-emerald-500 mb-1" />
+                <span className="font-extrabold text-[13px] uppercase tracking-wider text-[var(--neu-text)] text-center">Ask Dristi</span>
+              </button>
+            </div>
           )}
 
           {loadingAi && (

@@ -107,7 +107,11 @@ export default function GlobalAIAnalyzer() {
           </div>
         ) : (
           visibleItems.map((item, idx) => {
-            const isSelected = selectedEvent?.id === item.id;
+            const isSelected = selectedEvent && (
+              (selectedEvent.id && item.id && selectedEvent.id === item.id) ||
+              (selectedEvent.url && item.url && selectedEvent.url === item.url) ||
+              (selectedEvent.title && item.title && selectedEvent.title.toLowerCase().trim() === item.title.toLowerCase().trim())
+            );
             const locationParts = [
               item.city !== 'Unknown' && item.city,
               item.state !== 'Unknown' && item.state,
@@ -118,13 +122,19 @@ export default function GlobalAIAnalyzer() {
             return (
               <div
                 key={`${item.id || item.url || 'ai'}-${idx}`}
+                ref={el => {
+                  if (isSelected && el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                  }
+                }}
                 onClick={() => selectEvent(item)}
                 style={{
-                  background: isSelected ? 'var(--neu-surface-2)' : 'var(--neu-bg)',
-                  border: `1px solid ${isSelected ? 'var(--neu-accent)' : 'var(--neu-border)'}`,
+                  background: isSelected ? 'rgba(232,160,69,0.15)' : 'var(--neu-bg)',
+                  border: `1.5px solid ${isSelected ? 'var(--neu-accent)' : 'var(--neu-border)'}`,
                   borderRadius: 10,
                   padding: '10px 12px',
                   cursor: 'pointer',
+                  boxShadow: isSelected ? '0 0 12px rgba(232,160,69,0.25)' : 'none',
                   transition: 'all 0.15s'
                 }}
               >

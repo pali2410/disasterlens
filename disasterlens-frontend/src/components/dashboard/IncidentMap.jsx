@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { MapContainer, TileLayer, CircleMarker, useMap, LayersControl } from 'react-leaflet'
+import { MapContainer, TileLayer, CircleMarker, useMap, LayersControl, Polyline, Tooltip, Popup } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useDisasterStore } from '../../store/useDisasterStore'
 import { formatDistanceToNow, subHours, isBefore, isAfter } from 'date-fns'
 import { useMemo, useState } from 'react'
+import { SERVICE_COLORS } from '../../services/emergencyServicesService'
 
 const TYPE_COLORS = {
   EARTHQUAKE: '#7C3AED',
@@ -66,8 +67,31 @@ function MapBoundsController({ events }) {
   return null
 }
 
+function MapZoomController() {
+  const map = useMap()
+  const globeZoomTrigger = useDisasterStore(s => s.globeZoomTrigger)
+  useEffect(() => {
+    if (!globeZoomTrigger) return
+    const { action, percent } = globeZoomTrigger
+    if (percent != null && !isNaN(percent)) {
+      const p = Math.max(1, Math.min(100, Number(percent)))
+      const targetZoom = Math.round(2 + (p / 100) * 14) // zoom levels 2 to 16
+      map.setZoom(targetZoom)
+    } else {
+      if (action === 'ZOOM_IN') {
+        map.zoomIn()
+      } else if (action === 'ZOOM_OUT') {
+        map.zoomOut()
+      } else if (action === 'RESET') {
+        map.setView([20, 0], 2)
+      }
+    }
+  }, [globeZoomTrigger, map])
+  return null
+}
+
 export default function IncidentMap({ fullscreen = false }) {
-  const { loading, selectEvent, selectedEvent, showHeatmap, events, filters, getMapEvents } = useDisasterStore()
+  const { loading, selectEvent, selectedEvent, showHeatmap, events, filters, getMapEvents, nearbyServices } = useDisasterStore()
   
   // Disaster Replay Timeline state
   const [replayHoursAgo, setReplayHoursAgo] = useState(0) // 0 means live, 1 means 1 hour ago, etc.
@@ -81,6 +105,21 @@ export default function IncidentMap({ fullscreen = false }) {
     }
     return baseEvents
   }, [events, filters, getMapEvents, replayHoursAgo])
+
+  // Flatten nearby emergency services when an event is selected
+  const emergencyServicesList = useMemo(() => {
+    if (!selectedEvent || !nearbyServices) return []
+    const list = []
+    const catMap = { hospitals: 'hospital', police: 'police', rescue: 'rescue', shelters: 'shelter' }
+    for (const [catKey, type] of Object.entries(catMap)) {
+      for (const svc of nearbyServices[catKey] || []) {
+        if (svc.lat != null && svc.lon != null) {
+          list.push({ ...svc, kind: type, color: SERVICE_COLORS[type] || '#EF4444' })
+        }
+      }
+    }
+    return list
+  }, [selectedEvent, nearbyServices])
 
   return (
     <div className={`relative flex flex-col ${fullscreen ? 'h-full' : 'h-full'}`}>
@@ -103,6 +142,15 @@ export default function IncidentMap({ fullscreen = false }) {
             <span className="text-white/80">{type}</span>
           </div>
         ))}
+        {emergencyServicesList.length > 0 && (
+          <div className="border-t border-white/10 pt-1.5 space-y-1">
+            <div className="font-bold text-white/80 text-[9px] uppercase tracking-wider">Emergency Services</div>
+            <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-red-500" /><span>Hospital</span></div>
+            <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-blue-500" /><span>Police</span></div>
+            <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-orange-500" /><span>Fire / Rescue</span></div>
+            <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /><span>Shelter</span></div>
+          </div>
+        )}
         <div className="border-t border-white/10 pt-1 text-white/50">
           {mapEvents.length} plotted
         </div>
@@ -144,6 +192,7 @@ export default function IncidentMap({ fullscreen = false }) {
         style={{ height: '100%', minHeight: '400px', background: '#0F172A' }}
         zoomControl={true}
       >
+        <MapZoomController />
         <LayersControl position="bottomright">
           <LayersControl.BaseLayer checked name="Dark">
             <TileLayer
@@ -167,6 +216,7 @@ export default function IncidentMap({ fullscreen = false }) {
 
         <MapBoundsController events={mapEvents} />
 
+        {/* Disaster Incident Markers */}
         {mapEvents.map(event => (
           <CircleMarker
             key={event.id}
@@ -180,7 +230,55 @@ export default function IncidentMap({ fullscreen = false }) {
               opacity: 1,
             }}
             eventHandlers={{ click: () => selectEvent(event) }}
+          >
+            <Tooltip direction="top" offset={[0, -5]} opacity={0.95}>
+              <div className="text-xs font-semibold">
+                <span className="font-bold">{event.title}</span>
+                <div className="text-[10px] text-gray-500">{event.type} • Priority {event.priority}</div>
+              </div>
+            </Tooltip>
+          </CircleMarker>
+        ))}
+
+        {/* Emergency Services Route Lines */}
+        {selectedEvent?.lat != null && selectedEvent?.lon != null && emergencyServicesList.map(svc => (
+          <Polyline
+            key={`route-${svc.id}`}
+            positions={[
+              [svc.lat, svc.lon],
+              [selectedEvent.lat, selectedEvent.lon]
+            ]}
+            pathOptions={{
+              color: svc.color,
+              weight: 2,
+              dashArray: '6, 8',
+              opacity: 0.65
+            }}
           />
+        ))}
+
+        {/* Emergency Services Station Markers */}
+        {emergencyServicesList.map(svc => (
+          <CircleMarker
+            key={`svc-${svc.id}`}
+            center={[svc.lat, svc.lon]}
+            radius={7}
+            pathOptions={{
+              color: '#ffffff',
+              fillColor: svc.color,
+              fillOpacity: 0.9,
+              weight: 2,
+              opacity: 1,
+            }}
+          >
+            <Tooltip direction="top" offset={[0, -5]} opacity={0.95}>
+              <div className="text-xs font-semibold p-1">
+                <div className="font-bold">{svc.name}</div>
+                <div className="text-[10px] text-gray-600 font-bold uppercase">{svc.kind} • {svc.distanceKm?.toFixed(1)} km away</div>
+                {svc.phone && <div className="text-[10px] text-emerald-600 font-semibold">📞 {svc.phone}</div>}
+              </div>
+            </Tooltip>
+          </CircleMarker>
         ))}
       </MapContainer>
     </div>

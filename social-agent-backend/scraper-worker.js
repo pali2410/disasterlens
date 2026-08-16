@@ -16,9 +16,7 @@ async function runContinuousScraper() {
   console.log(`🧠 [AI Worker] Initiating continuous internet research cycle... [Target: ${currentTarget || 'Global'}]`);
   try {
     const rawNews = await scrapeGlobalNews(currentTarget);
-    fs.writeFileSync(path.resolve('../ai_training_feed.json'), JSON.stringify(rawNews, null, 2));
-    
-    console.log(`🧠 [AI Worker] Found ${rawNews.length} raw articles. Skipping heavy background analysis to keep AI responsive.`);
+    console.log(`🧠 [AI Worker] Found ${rawNews.length} raw articles. Skipping legacy unstructured feed write for new Soup fine-tuning pipeline.`);
     
     // Send the raw result back to the main process
     process.send({ type: 'CONTEXT_UPDATE', payload: rawNews });

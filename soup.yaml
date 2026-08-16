@@ -1,0 +1,19 @@
+base: Qwen/Qwen2.5-7B-Instruct
+task: sft
+
+data:
+  train: ./dataset.jsonl
+  format: chatml
+  val_split: 0.1
+
+training:
+  epochs: 3
+  lr: 2e-5
+  batch_size: 1
+  stream_layers: true
+  lora:
+    r: 64
+    alpha: 16
+  quantization: 4bit
+
+output: ./disaster-intelligence-model

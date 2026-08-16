@@ -3,11 +3,18 @@
   "version": "1.0.0",
   "description": "DisasterLens — SIH Hackathon",
   "scripts": {
+    "app": "concurrently --names \"BACKEND,FRONTEND\" --prefix-colors \"green,blue\" \"npm start --prefix social-agent-backend\" \"npm run dev --prefix disasterlens-frontend\"",
     "start": "concurrently --names \"BACKEND,FRONTEND\" --prefix-colors \"green,blue\" \"npm start --prefix social-agent-backend\" \"npm run dev --prefix disasterlens-frontend\"",
+    "stt": ".\\.venv\\Scripts\\python.exe dristi_stt_service.py",
+    "tts": ".\\.venv\\Scripts\\python.exe dristi_tts_service.py",
+    "start:all": "concurrently --names \"BACKEND,FRONTEND,STT,TTS\" --prefix-colors \"green,blue,magenta,yellow\" \"npm start --prefix social-agent-backend\" \"npm run dev --prefix disasterlens-frontend\" \".\\.venv\\Scripts\\python.exe dristi_stt_service.py\" \".\\.venv\\Scripts\\python.exe dristi_tts_service.py\"",
     "backend": "npm start --prefix social-agent-backend",
     "frontend": "npm run dev --prefix disasterlens-frontend"
   },
   "devDependencies": {
     "concurrently": "^9.0.0"
+  },
+  "dependencies": {
+    "wisper": "^0.6.0"
   }
 }

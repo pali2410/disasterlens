@@ -8,6 +8,7 @@ import path from 'path';
 import * as cheerio from 'cheerio';
 
 const rssParser = new Parser({
+  timeout: 20000,
   customFields: {
     item: ['description']
   },
@@ -113,7 +114,7 @@ export async function scrapeReliefWeb() {
     console.log(`GDACS scraping completed. Found ${results.length} disasters.`);
     return { totalCount: results.length, data: results };
   } catch (error) {
-    console.error('Failed to scrape GDACS feed:', error);
+    console.warn('GDACS feed timeout or error (skipped).');
     return { totalCount: 0, data: [] };
   }
 }
@@ -146,24 +147,12 @@ export async function scrapeGlobalNews(targetLocation = '') {
         source: 'Google News'
       }))).catch(e => { console.error('GNews error:', e.message); return []; });
 
-    // 2. Yahoo News
-    let yahooUrl = 'https://news.yahoo.com/rss/world';
-    if (targetLocation) {
-      yahooUrl = `https://news.search.yahoo.com/rss?p=${encodeURIComponent(targetLocation + ' disaster')}`;
-    }
-    const yahooPromise = fetch(yahooUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } })
-      .then(res => res.text())
-      .then(xml => rssParser.parseString(xml.replace(/&(?!(?:apos|quot|[lg]t|amp);|#)/g, '&amp;')))
-      .then(feed => feed.items.slice(0, 15).map((item, index) => ({
-        id: `yahoo-${Date.now()}-${index}`,
-        title: (item.title || 'World News').substring(0, 80),
-        description: item.contentSnippet || item.title || '',
-        time: item.isoDate || new Date().toISOString(),
-        source: 'Yahoo News'
-      }))).catch(e => { console.error('Yahoo error:', e.message); return []; });
+    // 2. Yahoo News (Disabled - Yahoo RSS is permanently dead and returns HTML)
+    const yahooPromise = Promise.resolve([]);
 
     // 3. GDACS (Global Disaster Alert and Coordination System)
     const gdacsPromise = fetch('https://www.gdacs.org/xml/rss.xml', {
+      signal: AbortSignal.timeout(15000),
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Accept': 'application/xml, text/xml, */*; q=0.01'
@@ -188,7 +177,7 @@ export async function scrapeGlobalNews(targetLocation = '') {
       }).catch(e => { console.error('GDACS error:', e.message); return []; });
 
     // 4. USGS Earthquakes (JSON)
-    const usgsPromise = fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_month.geojson')
+    const usgsPromise = fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_month.geojson', { signal: AbortSignal.timeout(15000) })
       .then(res => res.json())
       .then(data => (data.features || []).slice(0, 15).map((item, index) => ({
         id: `usgs-${Date.now()}-${index}`,
@@ -199,7 +188,7 @@ export async function scrapeGlobalNews(targetLocation = '') {
       }))).catch(e => { console.error('USGS error:', e.message); return []; });
 
     // 5. NewsData.io
-    const newsDataPromise = fetch(`https://newsdata.io/api/1/latest?apikey=pub_3346cae295e048be979a0a15d27e7976&q=${encodeURIComponent(query)}&language=en`)
+    const newsDataPromise = fetch(`https://newsdata.io/api/1/latest?apikey=pub_3346cae295e048be979a0a15d27e7976&q=${encodeURIComponent(query)}&language=en`, { signal: AbortSignal.timeout(15000) })
       .then(res => res.json())
       .then(data => (Array.isArray(data.results) ? data.results : []).slice(0, 15).map((item, index) => ({
         id: `newsdata-${Date.now()}-${index}`,
@@ -210,7 +199,7 @@ export async function scrapeGlobalNews(targetLocation = '') {
       }))).catch(e => { console.error('NewsData error:', e.message); return []; });
 
     // 6. RSSHub (Telegram)
-    const rssHubPromise = fetch('https://rsshub.rssforever.com/telegram/channel/disaster_news')
+    const rssHubPromise = fetch('https://rsshub.rssforever.com/telegram/channel/disaster_news', { signal: AbortSignal.timeout(15000) })
       .then(res => res.text())
       .then(xml => {
         const items = [];
@@ -230,7 +219,7 @@ export async function scrapeGlobalNews(targetLocation = '') {
       }).catch(e => { console.error('RSSHub error:', e.message); return []; });
       
     // 7. NASA EONET
-    const nasaPromise = fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&api_key=eYyuxi7Ip00aWCnVwSIuLaMe4CbpEtFktM0IiNWS')
+    const nasaPromise = fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&api_key=eYyuxi7Ip00aWCnVwSIuLaMe4CbpEtFktM0IiNWS', { signal: AbortSignal.timeout(15000) })
       .then(res => res.json())
       .then(data => (data.events || []).map((item, index) => {
         let lat = null, lon = null;
@@ -353,35 +342,15 @@ export async function scrapeTargetedDisasters(targetLocation) {
         url: item.link || null
       }))).catch(e => { console.warn('Targeted GNews failed:', e.message); return []; });
 
-    // 2. Yahoo News targeted query
-    const yahooPromise = fetch(`https://news.search.yahoo.com/rss?p=${encodeURIComponent(cleanTarget + ' disaster emergency')}`, { headers: { 'User-Agent': 'Mozilla/5.0' } })
-      .then(res => res.text())
-      .then(xml => rssParser.parseString(xml.replace(/&(?!(?:apos|quot|[lg]t|amp);|#)/g, '&amp;')))
-      .then(feed => (feed.items || []).slice(0, 15).map((item, index) => ({
-        id: `target-yahoo-${Date.now()}-${index}`,
-        title: (item.title || 'Regional Incident').trim(),
-        description: item.contentSnippet || item.title || '',
-        time: item.isoDate || new Date().toISOString(),
-        source: 'Yahoo News (Targeted)',
-        country: cleanTarget,
-        url: item.link || null
-      }))).catch(e => { console.warn('Targeted Yahoo failed:', e.message); return []; });
+    // 2. Yahoo News targeted query (Disabled - Yahoo RSS is permanently dead)
+    const yahooPromise = Promise.resolve([]);
 
-    // 3. ReliefWeb targeted search
-    const reliefwebPromise = fetch(`https://api.reliefweb.int/v1/disasters?appname=disasterlens&query[value]=${encodeURIComponent(cleanTarget)}&limit=10&sort[]=date:desc`)
-      .then(res => res.json())
-      .then(data => (data.data || []).map((item, index) => ({
-        id: `target-rw-${item.id || index}`,
-        title: item.fields?.name || 'Disaster Event',
-        description: `ReliefWeb report on ${item.fields?.name || cleanTarget}. Status: ${item.fields?.status || 'Active'}`,
-        time: item.fields?.date?.created || new Date().toISOString(),
-        source: 'ReliefWeb',
-        country: cleanTarget,
-        url: item.fields?.url || null
-      }))).catch(e => { console.warn('Targeted ReliefWeb failed:', e.message); return []; });
+    // 3. ReliefWeb targeted search (Disabled - API v1 is fully decommissioned)
+    const reliefwebPromise = Promise.resolve([]);
 
     // 4. GDACS
     const gdacsPromise = fetch('https://www.gdacs.org/xml/rss.xml', {
+      signal: AbortSignal.timeout(15000),
       headers: { 'User-Agent': 'Mozilla/5.0' }
     }).then(res => res.text()).then(xml => {
       const items = [];
@@ -398,10 +367,10 @@ export async function scrapeTargetedDisasters(targetLocation) {
       }
       const regex = new RegExp(`\\b${cleanTarget}\\b`, 'i');
       return items.filter(item => regex.test(item.title) || regex.test(item.description));
-    }).catch(e => { console.warn('Targeted GDACS failed:', e.message); return []; });
+    }).catch(e => { console.warn('Targeted GDACS feed timeout or error (skipped).'); return []; });
 
     // 5. USGS Earthquakes
-    const usgsPromise = fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_month.geojson')
+    const usgsPromise = fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_month.geojson', { signal: AbortSignal.timeout(15000) })
       .then(res => res.json())
       .then(data => (data.features || []).map((item, index) => ({
         id: `target-usgs-${Date.now()}-${index}`,
@@ -417,7 +386,7 @@ export async function scrapeTargetedDisasters(targetLocation) {
       .catch(e => { console.warn('Targeted USGS failed:', e.message); return []; });
 
     // 6. NewsData.io
-    const newsDataPromise = fetch(`https://newsdata.io/api/1/latest?apikey=pub_3346cae295e048be979a0a15d27e7976&q=${encodeURIComponent(cleanTarget)}&language=en`)
+    const newsDataPromise = fetch(`https://newsdata.io/api/1/latest?apikey=pub_3346cae295e048be979a0a15d27e7976&q=${encodeURIComponent(cleanTarget)}&language=en`, { signal: AbortSignal.timeout(15000) })
       .then(res => res.json())
       .then(data => (Array.isArray(data.results) ? data.results : []).slice(0, 15).map((item, index) => ({
         id: `target-newsdata-${Date.now()}-${index}`,
@@ -430,7 +399,7 @@ export async function scrapeTargetedDisasters(targetLocation) {
       }))).catch(e => { console.warn('Targeted NewsData failed:', e.message); return []; });
 
     // 7. RSSHub Telegram
-    const rssHubPromise = fetch('https://rsshub.rssforever.com/telegram/channel/disaster_news')
+    const rssHubPromise = fetch('https://rsshub.rssforever.com/telegram/channel/disaster_news', { signal: AbortSignal.timeout(15000) })
       .then(res => res.text())
       .then(xml => {
         const items = [];
@@ -450,7 +419,7 @@ export async function scrapeTargetedDisasters(targetLocation) {
       }).catch(e => { console.warn('Targeted RSSHub failed:', e.message); return []; });
 
     // 8. NASA EONET
-    const nasaPromise = fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&api_key=eYyuxi7Ip00aWCnVwSIuLaMe4CbpEtFktM0IiNWS')
+    const nasaPromise = fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&api_key=eYyuxi7Ip00aWCnVwSIuLaMe4CbpEtFktM0IiNWS', { signal: AbortSignal.timeout(15000) })
       .then(res => res.json())
       .then(data => (data.events || []).map((item, index) => {
         let lat = null, lon = null;

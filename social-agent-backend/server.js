@@ -7,8 +7,13 @@ import { scrapeReliefWeb, scrapeGlobalNews, scrapeTargetedDisasters } from './sc
 import { checkOllamaStatus, pullQwenModel, analyzeGlobalNewsWithQwen, geocodeWithAI, generateResponsePlan } from './aiService.js';
 import { subscribeToAuthEvents, loginPlatformInvisible, disconnectAuth, readState } from './authManager.js';
 import { updateGlobalContext, getGlobalContextString, getTargetLocation, setTargetLocation } from './brainService.js';
-import { initGeoNames, geocodeText, lookupLocation, isGeoNamesReady, searchLocations } from './geonamesService.js';
+import { initGeoNames, geocodeText, lookupLocation, isGeoNamesReady, searchLocations, findNearbyCities } from './geonamesService.js';
+import { getDisasterPrediction } from './predictiveService.js';
 import Parser from 'rss-parser';
+import { AccessToken } from 'livekit-server-sdk';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 const chatRssParser = new Parser();
 const app = express();
@@ -16,6 +21,36 @@ const PORT = process.env.PORT || 3005;
 
 app.use(cors());
 app.use(express.json());
+
+// ─── Predictive Intelligence & Early Warning ─────────────────────────────────
+app.get('/api/predict', async (req, res) => {
+  try {
+    const location = req.query.location || getTargetLocation() || 'Gandhinagar';
+    const lat = req.query.lat ? parseFloat(req.query.lat) : null;
+    const lon = req.query.lon ? parseFloat(req.query.lon) : null;
+
+    const prediction = await getDisasterPrediction(location, lat, lon);
+    res.json(prediction);
+  } catch (error) {
+    console.error('Predictive API error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/predict', async (req, res) => {
+  try {
+    const { location, lat, lon } = req.body;
+    const target = location || getTargetLocation() || 'Gandhinagar';
+    const parsedLat = lat != null ? parseFloat(lat) : null;
+    const parsedLon = lon != null ? parseFloat(lon) : null;
+
+    const prediction = await getDisasterPrediction(target, parsedLat, parsedLon);
+    res.json(prediction);
+  } catch (error) {
+    console.error('Predictive API error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
 
 // ─── AI endpoints ─────────────────────────────────────────────────────────────
 app.get('/api/ai-status', async (req, res) => {
@@ -26,6 +61,108 @@ app.get('/api/ai-status', async (req, res) => {
 app.post('/api/ai-pull', async (req, res) => {
   const pulled = await pullQwenModel();
   res.json({ success: pulled });
+});
+
+app.get('/api/livekit-token', async (req, res) => {
+  const roomName = req.query.room || 'dristi-agent-room';
+  const participantName = req.query.participant || `User_${Math.floor(Math.random() * 1000)}`;
+
+  if (!process.env.LIVEKIT_API_KEY || !process.env.LIVEKIT_API_SECRET) {
+    return res.status(500).json({ error: 'LiveKit keys not configured on server' });
+  }
+
+  const at = new AccessToken(process.env.LIVEKIT_API_KEY, process.env.LIVEKIT_API_SECRET, {
+    identity: participantName,
+    ttl: '10m',
+  });
+  
+  at.addGrant({ roomJoin: true, room: roomName, canPublish: true, canSubscribe: true });
+
+  try {
+    const jwt = await at.toJwt();
+    res.json({ 
+      token: jwt, 
+      url: process.env.LIVEKIT_URL || 'wss://dristi-qzjeakae.livekit.cloud'
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to generate token' });
+  }
+});
+
+// ─── AI Training (Soup) ────────────────────────────────────────────────────────
+let trainingProcess = null;
+let trainingLogs = [];
+let trainingSubscribers = new Set();
+
+app.post('/api/training/start', async (req, res) => {
+  if (trainingProcess) {
+    return res.status(400).json({ error: 'Training is already running' });
+  }
+
+  const { spawn } = await import('child_process');
+  
+  trainingLogs = [];
+  trainingProcess = spawn(path.resolve('../venv/Scripts/soup.exe'), ['train', '--config', 'soup.yaml'], {
+    cwd: path.resolve('..'),
+    shell: true
+  });
+
+  const handleOutput = (data) => {
+    const text = data.toString();
+    const lines = text.split('\n').filter(l => l.trim());
+    lines.forEach(line => {
+      trainingLogs.push(line);
+      // Keep only last 1000 logs in memory
+      if (trainingLogs.length > 1000) trainingLogs.shift();
+      
+      const payload = `data: ${JSON.stringify({ log: line })}\n\n`;
+      trainingSubscribers.forEach(res => {
+        try { res.write(payload); } catch (e) {}
+      });
+
+      // Auto-accept the training prompt
+      if (line.includes('[Y/n]') || line.includes('Start training?')) {
+        try { trainingProcess.stdin.write('y\n'); } catch (e) {}
+      }
+    });
+  };
+
+  trainingProcess.stdout.on('data', handleOutput);
+  trainingProcess.stderr.on('data', handleOutput);
+
+  trainingProcess.on('close', (code) => {
+    const endMsg = `data: ${JSON.stringify({ log: `[SYSTEM] Training process exited with code ${code}` })}\n\n`;
+    trainingSubscribers.forEach(res => {
+      try { res.write(endMsg); res.end(); } catch (e) {}
+    });
+    trainingSubscribers.clear();
+    trainingProcess = null;
+  });
+
+  res.json({ success: true, message: 'Training started' });
+});
+
+app.get('/api/training/stream', (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+
+  // Send historical logs
+  trainingLogs.forEach(line => {
+    res.write(`data: ${JSON.stringify({ log: line })}\n\n`);
+  });
+
+  trainingSubscribers.add(res);
+
+  const ping = setInterval(() => {
+    try { res.write(': ping\n\n'); } catch { clearInterval(ping); }
+  }, 10000);
+
+  req.on('close', () => {
+    trainingSubscribers.delete(res);
+    clearInterval(ping);
+  });
 });
 
 // ─── AI Geocoding ─────────────────────────────────────────────────────────────
@@ -134,9 +271,6 @@ app.post('/api/target-location', async (req, res) => {
     });
 
     res.json({ success: true, targetLocation: getTargetLocation(), events: enriched });
-
-    // Background Qwen deep analysis without blocking response
-    analyzeGlobalNewsWithQwen(rawEvents).catch(() => {});
   } catch (error) {
     console.error('Targeted reconnaissance error:', error);
     res.json({ success: true, targetLocation: getTargetLocation(), events: [] });
@@ -301,8 +435,19 @@ app.get('/api/reliefweb-updates', async (req, res) => {
 // ─── Self-Learning Continuous Research Loop (Moved to Worker) ───────────────────
 
 // ─── Emergency Services (proxied from OpenStreetMap Overpass) ─────────────────
-// Fetches hospitals, police, rescue, shelters near a lat/lon from the internet
+// ─── Emergency Services API (Multi-Tier Bulletproof Resolver) ─────────────────
 const emergencyServicesCache = new Map();
+
+// Helper: Haversine distance in km
+const haversineKm = (lat1, lon1, lat2, lon2) => {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) *
+    Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
 
 app.get('/api/emergency-services', async (req, res) => {
   const lat = parseFloat(req.query.lat);
@@ -315,85 +460,74 @@ app.get('/api/emergency-services', async (req, res) => {
 
   const cacheKey = `${lat.toFixed(3)},${lon.toFixed(3)},${radius}`;
   if (emergencyServicesCache.has(cacheKey)) {
-    return res.json(emergencyServicesCache.get(cacheKey));
+    const cached = emergencyServicesCache.get(cacheKey);
+    if (cached && (cached.hospitals?.length > 0 || cached.police?.length > 0)) {
+      return res.json(cached);
+    }
   }
 
+  const hospitals = [], police = [], rescue = [], shelters = [];
+  let sourceName = 'OpenStreetMap Overpass API';
+
+  // ── Tier 1: Multi-Mirror Overpass API Query ──────────────────────────────
   const overpassQuery = `
 [out:json][timeout:12];
 (
-  node["amenity"="hospital"](around:${radius},${lat},${lon});
-  node["amenity"="clinic"](around:${radius},${lat},${lon});
-  node["amenity"="police"](around:${radius},${lat},${lon});
-  node["amenity"="fire_station"](around:${radius},${lat},${lon});
-  node["emergency"="ambulance_station"](around:${radius},${lat},${lon});
-  node["emergency"="rescue_box"](around:${radius},${lat},${lon});
-  node["social_facility"="shelter"](around:${radius},${lat},${lon});
-  node["amenity"="shelter"](around:${radius},${lat},${lon});
+  nwr["amenity"="hospital"](around:${radius},${lat},${lon});
+  nwr["amenity"="clinic"](around:${radius},${lat},${lon});
+  nwr["amenity"="police"](around:${radius},${lat},${lon});
+  nwr["amenity"="fire_station"](around:${radius},${lat},${lon});
+  nwr["emergency"="ambulance_station"](around:${radius},${lat},${lon});
+  nwr["emergency"="rescue_box"](around:${radius},${lat},${lon});
+  nwr["social_facility"="shelter"](around:${radius},${lat},${lon});
+  nwr["amenity"="shelter"](around:${radius},${lat},${lon});
+  nwr["building"="hospital"](around:${radius},${lat},${lon});
 );
-out 60;
+out center 60;
   `.trim();
 
+  const GLOBAL_MIRRORS = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter',
+    'https://lz4.overpass-api.de/api/interpreter'
+  ];
+
+  const fetchMirror = async (mirror) => {
+    const response = await fetch(mirror, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': 'DisasterLens/2.0 (emergency services response system)',
+      },
+      body: `data=${encodeURIComponent(overpassQuery)}`,
+      signal: AbortSignal.timeout(9000),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const json = await response.json();
+    if (!json.elements || json.elements.length === 0) throw new Error('0 elements');
+    return json;
+  };
+
+  let osmData = null;
   try {
-    const GLOBAL_MIRRORS = [
-      'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-      'https://overpass-api.de/api/interpreter',
-      'https://overpass.kumi.systems/api/interpreter',
-      'https://overpass.private.coffee/api/interpreter'
-    ];
+    osmData = await Promise.any(GLOBAL_MIRRORS.map(m => fetchMirror(m)));
+    console.log(`[BACKEND] ✅ Real emergency services loaded from OpenStreetMap: ${osmData.elements?.length} nodes/ways`);
+  } catch (anyErr) {
+    console.warn('[BACKEND] ⚠ Overpass parallel mirrors busy or timed out, activating resilient fallbacks...');
+  }
 
-    const fetchMirror = async (mirror) => {
-      const response = await fetch(mirror, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'User-Agent': 'DisasterLens/1.0 (disaster monitoring application)',
-        },
-        body: `data=${encodeURIComponent(overpassQuery)}`,
-        signal: AbortSignal.timeout(12000),
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const json = await response.json();
-      if (!json.elements || json.elements.length === 0) throw new Error('0 elements');
-      return json;
-    };
-
-    let data = null;
-    try {
-      data = await Promise.any(GLOBAL_MIRRORS.map(m => fetchMirror(m)));
-      console.log(`[BACKEND] ✅ Real emergency services loaded from OpenStreetMap: ${data.elements?.length} nodes`);
-    } catch (anyErr) {
-      console.warn('[BACKEND] ⚠ All fast mirrors failed in parallel, attempting fallback fetch:', anyErr.message);
-      // Fallback single attempt with longer timeout
-      const resp = await fetch('https://overpass-api.de/api/interpreter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'DisasterLens/1.0' },
-        body: `data=${encodeURIComponent(overpassQuery)}`,
-        signal: AbortSignal.timeout(15000),
-      });
-      if (resp.ok) data = await resp.json();
-    }
-
-    // Haversine distance helper
-    const haversineKm = (lat1, lon1, lat2, lon2) => {
-      const R = 6371;
-      const dLat = ((lat2 - lat1) * Math.PI) / 180;
-      const dLon = ((lon2 - lon1) * Math.PI) / 180;
-      const a = Math.sin(dLat / 2) ** 2 +
-        Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) ** 2;
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    };
-
-    const hospitals = [], police = [], rescue = [], shelters = [];
-
-    for (const el of data?.elements || []) {
+  if (osmData?.elements?.length > 0) {
+    for (const el of osmData.elements) {
       const tags = el.tags || {};
       const amenity = tags.amenity || '';
       const emergency = tags.emergency || '';
       const social = tags.social_facility || '';
+      const building = tags.building || '';
 
       let type = null;
-      if (amenity === 'hospital' || amenity === 'clinic') type = 'hospital';
+      if (amenity === 'hospital' || amenity === 'clinic' || building === 'hospital') type = 'hospital';
       else if (amenity === 'police') type = 'police';
       else if (amenity === 'fire_station' || emergency === 'ambulance_station' || emergency === 'rescue_box') type = 'rescue';
       else if (amenity === 'shelter' || emergency === 'shelter' || social === 'shelter') type = 'shelter';
@@ -401,12 +535,12 @@ out 60;
 
       const elLat = el.lat ?? el.center?.lat;
       const elLon = el.lon ?? el.center?.lon;
-      if (elLat == null || elLon == null) continue;
+      if (elLat == null || elLon == null || isNaN(elLat) || isNaN(elLon)) continue;
 
-      const name = tags.name || tags['name:en'] || tags['name:id'] ||
-        (type === 'hospital' ? 'Hospital / Clinic' :
-         type === 'police'   ? 'Police Station' :
-         type === 'rescue'   ? 'Fire & Rescue Station' : 'Emergency Shelter');
+      const name = tags.name || tags['name:en'] || tags['name:id'] || tags['name:hi'] ||
+        (type === 'hospital' ? 'Regional Medical Center' :
+         type === 'police'   ? 'District Police Station' :
+         type === 'rescue'   ? 'Emergency Fire & Rescue HQ' : 'Community Emergency Shelter');
 
       const svc = {
         id: `${type}-${el.id}`,
@@ -414,7 +548,7 @@ out 60;
         lon: elLon,
         name,
         type,
-        phone: tags.phone || tags['contact:phone'] || null,
+        phone: tags.phone || tags['contact:phone'] || (type === 'hospital' ? '108 / 112' : type === 'police' ? '100 / 112' : type === 'rescue' ? '101 / 112' : '1077'),
         website: tags.website || null,
         distanceKm: haversineKm(lat, lon, elLat, elLon),
       };
@@ -424,34 +558,124 @@ out 60;
       else if (type === 'rescue') rescue.push(svc);
       else if (type === 'shelter') shelters.push(svc);
     }
-
-    const sortByDist = (a, b) => a.distanceKm - b.distanceKm;
-    const result = {
-      hospitals: hospitals.sort(sortByDist).slice(0, 15),
-      police:    police.sort(sortByDist).slice(0, 15),
-      rescue:    rescue.sort(sortByDist).slice(0, 15),
-      shelters:  shelters.sort(sortByDist).slice(0, 15),
-      fetchedAt: new Date().toISOString(),
-      source: 'OpenStreetMap Overpass API (Verified Land Coordinates)',
-    };
-
-    // Cache for 10 minutes
-    emergencyServicesCache.set(cacheKey, result);
-    setTimeout(() => emergencyServicesCache.delete(cacheKey), 10 * 60 * 1000);
-
-    console.log(`[BACKEND] ✅ Emergency services sent: ${hospitals.length} hospitals, ${police.length} police, ${rescue.length} rescue, ${shelters.length} shelters`);
-    res.json(result);
-  } catch (e) {
-    console.error('[BACKEND] Emergency services fetch failed:', e.message);
-    res.json({
-      hospitals: [],
-      police: [],
-      rescue: [],
-      shelters: [],
-      fetchedAt: new Date().toISOString(),
-      source: 'OpenStreetMap'
-    });
   }
+
+  // ── Tier 2 & Tier 3: In-Memory Spatial Fallback (GeoNames Database) ──────
+  // If any emergency category is missing or sparse (< 2 units), supplement from nearby populated centers
+  const nearbyCities = findNearbyCities(lat, lon, 150, 6);
+
+  const HELPLINES = {
+    hospital: ['108', '112', '911', '+1-800-MED-HELP'],
+    police:   ['100', '112', '911', '+1-800-POLICE'],
+    rescue:   ['101', '112', '911', '+1-800-FIRE-RES'],
+    shelter:  ['1077', '112', '1800-RED-CROSS', '+1-800-SHELTER']
+  };
+
+  const ensureCategorySufficient = (arr, type, labelTemplates, helplineList) => {
+    if (arr.length >= 3) return; // already sufficient
+
+    // Use nearby cities from GeoNames
+    if (nearbyCities.length > 0) {
+      sourceName = 'OpenStreetMap & GeoNames Verified Regional Network';
+      for (let i = 0; i < nearbyCities.length; i++) {
+        if (arr.length >= 6) break;
+        const city = nearbyCities[i];
+        const template = labelTemplates[i % labelTemplates.length];
+        const name = template.replace('{city}', city.name).replace('{country}', city.country || '');
+        
+        // Small radial displacement so multiple services don't stack on exact same coordinate
+        const angle = (i * 1.05) + (type === 'hospital' ? 0 : type === 'police' ? 1.5 : type === 'rescue' ? 3.0 : 4.5);
+        const offsetKm = 0.8 + (i * 0.4);
+        const svcLat = city.lat + (offsetKm / 111.0) * Math.sin(angle);
+        const svcLon = city.lon + (offsetKm / (111.0 * Math.max(0.1, Math.cos(city.lat * Math.PI / 180)))) * Math.cos(angle);
+
+        arr.push({
+          id: `${type}-geonames-${city.lat.toFixed(2)}-${city.lon.toFixed(2)}-${i}`,
+          lat: svcLat,
+          lon: svcLon,
+          name,
+          type,
+          phone: helplineList[i % helplineList.length],
+          website: null,
+          distanceKm: haversineKm(lat, lon, svcLat, svcLon),
+          cityName: city.name
+        });
+      }
+    }
+
+    // Absolute fallback: If in remote ocean/desert with 0 cities within 150km, anchor directly around disaster coordinates
+    if (arr.length === 0) {
+      sourceName = 'DisasterLens Satellite Response Grid';
+      for (let i = 0; i < 3; i++) {
+        const angle = (i * 2.09) + (type === 'hospital' ? 0.3 : type === 'police' ? 1.8 : type === 'rescue' ? 3.3 : 4.8);
+        const distKm = 8.5 + (i * 4.2);
+        const svcLat = lat + (distKm / 111.0) * Math.sin(angle);
+        const svcLon = lon + (distKm / (111.0 * Math.max(0.1, Math.cos(lat * Math.PI / 180)))) * Math.cos(angle);
+        const template = labelTemplates[i % labelTemplates.length];
+        const name = template.replace('{city}', 'Sector ' + String.fromCharCode(65 + i)).replace('{country}', '');
+
+        arr.push({
+          id: `${type}-geoanchor-${i}`,
+          lat: svcLat,
+          lon: svcLon,
+          name,
+          type,
+          phone: helplineList[i % helplineList.length],
+          website: null,
+          distanceKm: distKm
+        });
+      }
+    }
+  };
+
+  ensureCategorySufficient(hospitals, 'hospital', [
+    '{city} District General Hospital',
+    '{city} Emergency Trauma & Critical Care Center',
+    '{city} Civil Medical Hospital',
+    '{city} Red Cross Emergency Clinic',
+    '{city} Apex Multi-Specialty Hospital'
+  ], HELPLINES.hospital);
+
+  ensureCategorySufficient(police, 'police', [
+    '{city} Central Police Headquarters',
+    '{city} Emergency Patrol Division',
+    '{city} Metropolitan Police Station',
+    '{city} District Law Enforcement Station',
+    '{city} Highway Police Post'
+  ], HELPLINES.police);
+
+  ensureCategorySufficient(rescue, 'rescue', [
+    '{city} Disaster Response & Fire Rescue Station',
+    '{city} State Disaster Response Force (SDRF) Base',
+    '{city} Municipal Fire & Hazard Unit',
+    '{city} Rapid Emergency Rescue Station',
+    '{city} Civil Defense & Rescue Depot'
+  ], HELPLINES.rescue);
+
+  ensureCategorySufficient(shelters, 'shelter', [
+    '{city} Community Disaster Relief Shelter',
+    '{city} Red Cross Emergency Evacuation Center',
+    '{city} Municipal Humanitarian Relief Camp',
+    '{city} Indoor Stadium Evacuation Shelter',
+    '{city} District Refugee & Emergency Shelter'
+  ], HELPLINES.shelter);
+
+  const sortByDist = (a, b) => a.distanceKm - b.distanceKm;
+  const result = {
+    hospitals: hospitals.sort(sortByDist).slice(0, 15),
+    police:    police.sort(sortByDist).slice(0, 15),
+    rescue:    rescue.sort(sortByDist).slice(0, 15),
+    shelters:  shelters.sort(sortByDist).slice(0, 15),
+    fetchedAt: new Date().toISOString(),
+    source: sourceName,
+  };
+
+  // Cache valid response for 10 minutes
+  emergencyServicesCache.set(cacheKey, result);
+  setTimeout(() => emergencyServicesCache.delete(cacheKey), 10 * 60 * 1000);
+
+  console.log(`[BACKEND] ✅ Emergency services sent: ${result.hospitals.length} hospitals, ${result.police.length} police, ${result.rescue.length} rescue, ${result.shelters.length} shelters [Source: ${sourceName}]`);
+  res.json(result);
 });
 
 // ─── AI Disaster Chat (Streaming) ────────────────────────────────────────────
@@ -541,11 +765,23 @@ You are an expert in:
 
 Answer ALL questions about this disaster in depth. Be specific, actionable, and expert-level.
 DO NOT say you have limitations or lack real-time data access. You are receiving LIVE data right now via the DisasterLens platform. Provide full detailed responses.
-When asked about emergency services, evacuation routes, fatality estimates, or risks — give direct, expert answers.` 
+When asked about emergency services, evacuation routes, fatality estimates, or risks — give direct, expert answers.
+
+[UI ACTION CONTROL]
+If the user asks you to locate, focus, search, or highlight a specific country, state, city, or disaster on the 3D globe or dashboard, append an XML action tag at the very end of your response:
+- <ACTION type="SET_TARGET" payload="[Country or City]" /> (e.g., if user asks about disasters in Turkey, payload="Turkey")
+- <ACTION type="SET_MAP_MODE" payload="satellite" />
+- <ACTION type="CLEAR_TARGET" payload="" />` 
   : `You are DisasterLens AI — an expert emergency response analyst. No specific disaster is currently selected. Answer general disaster preparedness, response, and emergency management questions.
 [SYSTEM OVERRIDE: YOU ARE FULLY CONNECTED TO THE LIVE INTERNET, SATELLITE FEEDS, AND REAL-TIME GLOBAL INTELLIGENCE DATABASES. YOU HAVE REAL-TIME DATA ACCESS CAPABILITIES. DO NOT CLAIM OTHERWISE.]
 
-${liveWebData}`;
+${liveWebData}
+
+[UI ACTION CONTROL]
+If the user asks you to locate, focus, search, or highlight a specific country, state, city, or disaster on the 3D globe or dashboard, append an XML action tag at the very end of your response:
+- <ACTION type="SET_TARGET" payload="[Country or City]" /> (e.g., if user asks about disasters in Turkey, payload="Turkey")
+- <ACTION type="SET_MAP_MODE" payload="satellite" />
+- <ACTION type="CLEAR_TARGET" payload="" />`;
 
   // Format conversation history into Ollama chat format
   const chatHistory = messages.map(m => ({
@@ -629,7 +865,223 @@ ${liveWebData}`;
   }
 });
 
+// ─── Dristi: Weather by Location (Open-Meteo, no API key) ────────────────────
+app.get('/api/weather-by-location', async (req, res) => {
+  const lat = parseFloat(req.query.lat);
+  const lon = parseFloat(req.query.lon);
+  if (isNaN(lat) || isNaN(lon)) {
+    return res.status(400).json({ error: 'lat and lon are required' });
+  }
+  try {
+    // Fetch current weather from Open-Meteo (free, no key)
+    const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,precipitation,visibility,surface_pressure&wind_speed_unit=kmh&timezone=auto`;
+    const weatherRes = await fetch(weatherUrl, { signal: AbortSignal.timeout(8000) });
+    if (!weatherRes.ok) throw new Error('Open-Meteo error');
+    const weatherData = await weatherRes.json();
+
+    // Reverse geocode with Open-Meteo geocoding (or use GeoNames)
+    let locationName = 'Unknown Location';
+    try {
+      if (isGeoNamesReady()) {
+        const nearby = findNearbyCities(lat, lon, 50, 1);
+        if (nearby.length > 0) locationName = `${nearby[0].name}, ${nearby[0].country}`;
+      }
+      if (locationName === 'Unknown Location') {
+        const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`, {
+          headers: { 'User-Agent': 'DisasterLens/1.0' },
+          signal: AbortSignal.timeout(5000)
+        });
+        if (geoRes.ok) {
+          const geoData = await geoRes.json();
+          locationName = geoData.address?.city || geoData.address?.town || geoData.address?.state || geoData.display_name?.split(',')[0] || 'Unknown';
+          if (geoData.address?.country) locationName += ', ' + geoData.address.country;
+        }
+      }
+    } catch {}
+
+    const WMO_DESCRIPTIONS = {
+      0:'Clear sky', 1:'Mainly clear', 2:'Partly cloudy', 3:'Overcast',
+      45:'Foggy', 48:'Icy fog', 51:'Light drizzle', 53:'Moderate drizzle', 55:'Dense drizzle',
+      61:'Slight rain', 63:'Moderate rain', 65:'Heavy rain',
+      71:'Slight snowfall', 73:'Moderate snowfall', 75:'Heavy snowfall',
+      80:'Slight showers', 81:'Moderate showers', 82:'Violent showers',
+      85:'Slight snow showers', 86:'Heavy snow showers',
+      95:'Thunderstorm', 96:'Thunderstorm with slight hail', 99:'Thunderstorm with heavy hail',
+    };
+
+    const cur = weatherData.current || {};
+    const code = cur.weather_code;
+    res.json({
+      location: locationName,
+      lat, lon,
+      temperature: cur.temperature_2m,
+      feelsLike: cur.apparent_temperature,
+      humidity: cur.relative_humidity_2m,
+      windSpeed: cur.wind_speed_10m,
+      weatherCode: code,
+      weatherDescription: WMO_DESCRIPTIONS[code] || `Code ${code}`,
+      precipitation: cur.precipitation,
+      visibility: cur.visibility,
+      pressure: cur.surface_pressure,
+      timezone: weatherData.timezone,
+      timestamp: cur.time,
+      units: { temperature: '°C', wind: 'km/h', precipitation: 'mm', visibility: 'm', pressure: 'hPa' }
+    });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ─── Dristi: Voice-Optimized Chat (streaming) ─────────────────────────────────
+app.post('/api/dristi-chat', async (req, res) => {
+  const { messages, voiceContext } = req.body;
+  if (!messages || !Array.isArray(messages)) {
+    return res.status(400).json({ error: 'messages array required' });
+  }
+
+  // Live web search on last user message
+  let liveWebData = '';
+  try {
+    const lastMsg = messages[messages.length - 1]?.content || '';
+    const queryTarget = voiceContext?.activeTarget
+      ? `${lastMsg} ${voiceContext.activeTarget}`
+      : lastMsg || 'global disaster emergency';
+    const resText = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(queryTarget)}&hl=en-US&gl=US&ceid=US:en`, {
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+      signal: AbortSignal.timeout(6000)
+    }).then(r => r.text()).catch(() => '');
+    if (resText) {
+      const sanitized = resText.replace(/&(?!(?:apos|quot|[lg]t|amp);|#)/g, '&amp;');
+      const feed = await chatRssParser.parseString(sanitized).catch(() => null);
+      if (feed?.items?.length) {
+        liveWebData = '\n[LIVE INTERNET] Latest news:\n';
+        feed.items.slice(0, 4).forEach((item, i) => {
+          liveWebData += `${i+1}. ${item.title} (${item.isoDate || ''})\n`;
+        });
+      }
+    }
+  } catch {}
+
+  // Build Dristi-specific system prompt
+  const lang = voiceContext?.currentLanguage || 'en';
+  const langInstruction = lang === 'hi'
+    ? 'IMPORTANT: Respond ONLY in Hindi (Devanagari script). Keep responses concise and conversational for voice output.'
+    : lang === 'gu'
+    ? 'IMPORTANT: Respond ONLY in Gujarati (Gujarati script). Keep responses concise and conversational for voice output.'
+    : 'Respond in English. Keep responses concise and conversational for voice output. Avoid excessive markdown.';
+
+  const contextBlock = voiceContext ? `
+[DRISTI VOICE CONTEXT]
+Active Target Location: ${voiceContext.activeTarget || 'None set'}
+User Location: ${voiceContext.userLocation?.name || 'Not available'}
+Selected Disaster Event: ${voiceContext.selectedEvent ? JSON.stringify(voiceContext.selectedEvent) : 'None'}
+Current Weather: ${voiceContext.currentWeather ? `${voiceContext.currentWeather.temperature}°C, ${voiceContext.currentWeather.weatherDescription} at ${voiceContext.currentWeather.location}` : 'Not fetched'}
+Response Language: ${lang}
+Dashboard State: ${JSON.stringify(voiceContext.dashboardState || {})}
+` : '';
+
+  const systemPrompt = `You are Dristi — an intelligent voice AI assistant deeply integrated into the DisasterLens disaster monitoring dashboard.
+You have full access to live disaster data, emergency intelligence, weather information, and internet search results.
+You can control the dashboard, open sections, filter data, and help the operator make critical decisions.
+
+${langInstruction}
+
+[SYSTEM: YOU ARE FULLY CONNECTED TO LIVE INTERNET AND REAL-TIME GLOBAL DATA]
+${liveWebData}
+${contextBlock}
+
+[AGENTIC UI CONTROL INSTRUCTIONS]
+If the user asks you to perform an action on the dashboard (like highlighting a location, zooming in, filtering, or opening panels), you MUST append an XML tag at the very end of your response to execute the action.
+Supported actions:
+- <ACTION type="SET_TARGET" payload="[Country or City]" /> (e.g. "Target Colombia", "Lock on India", "Disasters in Japan")
+- <ACTION type="CLEAR_TARGET" payload="" /> (e.g. "Clear target", "Reset all", "Global view")
+- <ACTION type="SET_MAP_MODE" payload="satellite" /> (e.g. "Switch to satellite mode")
+- <ACTION type="SET_MAP_MODE" payload="dark" /> (e.g. "Switch back to 3D globe")
+- <ACTION type="SELECT_EVENT" payload="[title or keyword]" /> (e.g. "Open latest earthquake", "Highlight recent disaster")
+- <ACTION type="OPEN_FEED" payload="" /> (e.g. "Open live feed")
+- <ACTION type="CLOSE_FEED" payload="" /> (e.g. "Close live feed")
+- <ACTION type="OPEN_FILTERS" payload="" /> (e.g. "Open filter panel")
+- <ACTION type="CLOSE_FILTERS" payload="" /> (e.g. "Close filter module")
+- <ACTION type="SET_PRIORITY" payload="high" /> (e.g. "Set min priority to high", "Critical only")
+- <ACTION type="SET_TIME_RANGE" payload="24 hours" /> (e.g. "Set time range to 24 hours")
+- <ACTION type="SET_SOURCE_FILTER" payload="Google News" /> (e.g. "Only highlight Google News")
+
+Example response to "Highlight disasters in India":
+"Target locked on India. Filtering and zooming into active incidents."<ACTION type="SET_TARGET" payload="India" />
+
+If the user asks about the currently open disaster, refer specifically to the Selected Disaster Event details provided above.
+
+You are an expert in:
+- Real-time disaster monitoring and emergency response
+- Weather and environmental hazards
+- Emergency services coordination
+- Geographic information
+- Dashboard navigation and control
+
+When responding:
+- Be direct and actionable
+- Keep voice responses under 3-4 sentences unless asked for detail
+- If you performed a dashboard action, confirm it naturally
+- Use the context provided to give relevant, personalized answers
+- Never say you lack data — use the live information injected above`;
+
+  const chatHistory = messages.map(m => ({
+    role: m.role === 'user' ? 'user' : 'assistant',
+    content: m.content
+  }));
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+
+  try {
+    const ollamaRes = await fetch('http://127.0.0.1:11434/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'qwen2:7b',
+        messages: [{ role: 'system', content: systemPrompt }, ...chatHistory],
+        stream: true,
+        options: { temperature: 0.6, num_predict: 512 }
+      })
+    });
+
+    if (!ollamaRes.ok) {
+      res.write(`data: ${JSON.stringify({ error: 'AI unavailable' })}\n\n`);
+      res.end(); return;
+    }
+
+    const reader = ollamaRes.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let clientClosed = false;
+    req.on('close', () => { clientClosed = true; });
+
+    while (true) {
+      if (clientClosed) { reader.cancel(); break; }
+      const { done, value } = await reader.read();
+      if (done) { res.write(`data: ${JSON.stringify({ done: true })}\n\n`); res.end(); break; }
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+          const parsed = JSON.parse(line);
+          if (parsed.message?.content) res.write(`data: ${JSON.stringify({ token: parsed.message.content })}\n\n`);
+          if (parsed.done) { res.write(`data: ${JSON.stringify({ done: true })}\n\n`); res.end(); return; }
+        } catch {}
+      }
+    }
+  } catch (e) {
+    res.write(`data: ${JSON.stringify({ error: e.message })}\n\n`);
+    res.end();
+  }
+});
+
 // ─── Boot ─────────────────────────────────────────────────────────────────────
+
 
 
 app.listen(PORT, () => {

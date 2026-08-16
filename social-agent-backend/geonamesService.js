@@ -96,11 +96,27 @@ function parseGeoNamesFile() {
     const lat = parseFloat(cols[4]);
     const lon = parseFloat(cols[5]);
     const country = cols[8]?.trim();
+    const admin1 = cols[10]?.trim(); // State/Province code
     const population = parseInt(cols[14]) || 0;
 
     if (!name || isNaN(lat) || isNaN(lon)) continue;
 
-    const entry = { lat, lon, country, population, name: cols[1], ascii: cols[2] };
+    // Helper to map India admin1 codes to State Names
+    let stateName = '';
+    if (country === 'IN' && admin1) {
+      const inStates = {
+        '01':'Andaman and Nicobar Islands','02':'Andhra Pradesh','03':'Assam','04':'Bihar','05':'Chandigarh',
+        '06':'Chhattisgarh','07':'Dadra and Nagar Haveli and Daman and Diu','09':'Delhi','10':'Goa',
+        '11':'Gujarat','12':'Haryana','13':'Himachal Pradesh','14':'Jammu and Kashmir','15':'Jharkhand',
+        '16':'Karnataka','17':'Kerala','18':'Lakshadweep','19':'Madhya Pradesh','20':'Maharashtra',
+        '21':'Manipur','22':'Meghalaya','23':'Mizoram','24':'Nagaland','25':'Odisha','26':'Puducherry',
+        '27':'Punjab','28':'Rajasthan','29':'Sikkim','30':'Tamil Nadu','31':'Tripura','32':'Uttar Pradesh',
+        '33':'Uttarakhand','34':'West Bengal','36':'Telangana','37':'Ladakh', '38': 'Andhra Pradesh'
+      };
+      stateName = inStates[admin1] || '';
+    }
+
+    const entry = { lat, lon, country, state: stateName, population, name: cols[1], ascii: cols[2] };
 
     // Index by primary name — keep highest-population match if duplicate
     const existing = cityIndex.get(name);
@@ -316,13 +332,17 @@ export function searchLocations(query) {
     }
   }
 
-  // 3. Scan city index keys
+    // 3. Scan city index keys
   if (isLoaded) {
     for (const [key, entry] of cityIndex.entries()) {
       if (key.startsWith(lowerQuery)) {
+        let fName = entry.name;
+        if (entry.state) fName += `, ${entry.state}`;
+        if (entry.country) fName += `, ${entry.country}`;
+        
         results.push({
           ...entry,
-          fullName: entry.country ? `${entry.name}, ${entry.country}` : entry.name
+          fullName: fName
         });
       }
     }
@@ -331,9 +351,13 @@ export function searchLocations(query) {
     if (results.length < 15) {
       for (const [key, entry] of altNameIndex.entries()) {
         if (key.startsWith(lowerQuery) && !results.some(r => r.lat === entry.lat && r.lon === entry.lon)) {
+          let fName = entry.name;
+          if (entry.state) fName += `, ${entry.state}`;
+          if (entry.country) fName += `, ${entry.country}`;
+
           results.push({
             ...entry,
-            fullName: entry.country ? `${entry.name}, ${entry.country}` : entry.name
+            fullName: fName
           });
         }
       }
@@ -355,4 +379,44 @@ export function searchLocations(query) {
     if (unique.length >= 10) break;
   }
   return unique;
+}
+
+/**
+ * Find nearest cities/towns to a given lat/lon coordinate within maxDistanceKm.
+ * Extremely fast in-memory spatial search.
+ */
+export function findNearbyCities(targetLat, targetLon, maxDistanceKm = 120, limit = 6) {
+  if (!isLoaded || isNaN(targetLat) || isNaN(targetLon)) return [];
+
+  const haversine = (lat1, lon1, lat2, lon2) => {
+    const R = 6371;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+      Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  };
+
+  const latDelta = maxDistanceKm / 111.0;
+  const lonDelta = maxDistanceKm / (111.0 * Math.max(0.1, Math.cos((targetLat * Math.PI) / 180)));
+
+  const candidates = [];
+  const seenCoords = new Set();
+
+  for (const entry of cityIndex.values()) {
+    if (Math.abs(entry.lat - targetLat) <= latDelta && Math.abs(entry.lon - targetLon) <= lonDelta) {
+      const coordKey = `${entry.lat.toFixed(2)},${entry.lon.toFixed(2)}`;
+      if (seenCoords.has(coordKey)) continue;
+      seenCoords.add(coordKey);
+
+      const dist = haversine(targetLat, targetLon, entry.lat, entry.lon);
+      if (dist <= maxDistanceKm) {
+        candidates.push({ ...entry, distanceKm: dist });
+      }
+    }
+  }
+
+  candidates.sort((a, b) => a.distanceKm - b.distanceKm);
+  return candidates.slice(0, limit);
 }

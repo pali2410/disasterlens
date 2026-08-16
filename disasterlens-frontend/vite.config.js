@@ -91,6 +91,10 @@ export default defineConfig({
         target: 'http://127.0.0.1:3005',
         changeOrigin: true
       },
+      '/api/predict': {
+        target: 'http://127.0.0.1:3005',
+        changeOrigin: true
+      },
       '/gnews-rss': {
         target: 'https://news.google.com',
         changeOrigin: true,

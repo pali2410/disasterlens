@@ -13,3 +13,11 @@ browser-sessions/
 storage/
 .tempmediaStorage/
 .user_uploaded/
+__pycache__/
+*.pyc
+.venv/
+*.mp3
+*.wav
+Soup/
+
+

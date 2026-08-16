@@ -51,6 +51,7 @@ export const useDisasterStore = create((set, get) => ({
   globeFocusMode: false,
   isSatelliteMode: false,
   nearbyServices: null, // { hospitals, police, rescue, shelters }
+  globeZoomTrigger: null, // { action: 'ZOOM_IN' | 'ZOOM_OUT' | 'RESET', timestamp: number }
 
   // ── UI state ──────────────────────────────────────────────────────────────
   activeTab: 'dashboard',
@@ -58,6 +59,10 @@ export const useDisasterStore = create((set, get) => ({
   rightSidebarOpen: false,
   feedSidebarOpen: false,
   chatSidebarOpen: false,
+  predictiveModalOpen: false,
+  predictionData: null,
+  isPredicting: false,
+  predictionError: null,
   alertBanners: [],
 
   // ── Auto-refresh ──────────────────────────────────────────────────────────
@@ -115,20 +120,28 @@ export const useDisasterStore = create((set, get) => ({
    * Get filtered events based on current filter state
    */
   getFilteredEvents: () => {
-    const { events, filters } = get()
-    return filterEvents(events, filters)
+    const { events, filters, activeTarget } = get()
+    const effFilters = {
+      ...filters,
+      searchText: filters.searchText || activeTarget || ''
+    }
+    return filterEvents(events, effFilters)
   },
 
   /**
    * Get events that have valid lat/lon for map display
    */
   getMapEvents: () => {
-    const filtered = get().getFilteredEvents()
-    const aiEvents = get().aiEvents || []
-    const filteredAiEvents = filterEvents(aiEvents, get().filters)
+    const { filters, activeTarget, aiEvents } = get()
+    const effFilters = {
+      ...filters,
+      searchText: filters.searchText || activeTarget || ''
+    }
+    const filtered = filterEvents(get().events || [], effFilters)
+    const filteredAiEvents = filterEvents(aiEvents || [], effFilters)
     const combined = [...filtered, ...filteredAiEvents]
     // Filter to unique by ID so we don't plot duplicates if they exist in both
-    const unique = Array.from(new Map(combined.map(item => [item.id || item.url, item])).values())
+    const unique = Array.from(new Map(combined.map(item => [item.id || item.url || item.title, item])).values())
     return unique.filter(e => e.lat != null && e.lon != null && !isNaN(parseFloat(e.lat)) && !isNaN(parseFloat(e.lon)))
   },
 
@@ -148,7 +161,7 @@ export const useDisasterStore = create((set, get) => ({
         minPriority: 0,
         hasLocation: false, searchText: '', since: null,
       },
-      targetCoords: null,
+      targetCoords: { resetGlobal: true, lat: 20, lon: 0 },
       activeTarget: '',
       isScanningTarget: false,
       selectedEvent: null,
@@ -157,7 +170,13 @@ export const useDisasterStore = create((set, get) => ({
     })
   },
 
-  setActiveTarget: (target) => set({ activeTarget: target }),
+  setActiveTarget: (target) => set(state => ({
+    activeTarget: target || '',
+    filters: {
+      ...state.filters,
+      searchText: target || ''
+    }
+  })),
   setIsScanningTarget: (bool) => set({ isScanningTarget: bool }),
   setTargetCoords: (coords) => set({
     targetCoords: (!coords || coords?.resetGlobal || coords?.lat == null || isNaN(coords?.lat)) ? null : coords
@@ -302,6 +321,30 @@ export const useDisasterStore = create((set, get) => ({
    * Navigation
    */
   setActiveTab: (tab) => set({ activeTab: tab }),
+  setSidebarOpen: (isOpen) => set({ 
+    sidebarOpen: Boolean(isOpen),
+    rightSidebarOpen: false,
+    feedSidebarOpen: false,
+    chatSidebarOpen: false
+  }),
+  setRightSidebarOpen: (isOpen) => set({ 
+    rightSidebarOpen: Boolean(isOpen),
+    sidebarOpen: false,
+    feedSidebarOpen: false,
+    chatSidebarOpen: false
+  }),
+  setFeedSidebarOpen: (isOpen) => set({ 
+    feedSidebarOpen: Boolean(isOpen),
+    sidebarOpen: false,
+    rightSidebarOpen: false,
+    chatSidebarOpen: false
+  }),
+  setChatSidebarOpen: (isOpen) => set({ 
+    chatSidebarOpen: Boolean(isOpen),
+    sidebarOpen: false,
+    rightSidebarOpen: false,
+    feedSidebarOpen: false
+  }),
   toggleSidebar: () => set(state => ({ 
     sidebarOpen: !state.sidebarOpen,
     rightSidebarOpen: false,
@@ -326,6 +369,42 @@ export const useDisasterStore = create((set, get) => ({
     rightSidebarOpen: false,
     feedSidebarOpen: false
   })),
+  triggerGlobeZoom: (action, percent = null) => set({ globeZoomTrigger: { action, percent, timestamp: Date.now() } }),
+
+  // ── Predictive Intelligence Actions ───────────────────────────────────────
+  setPredictiveModalOpen: (isOpen) => set({ predictiveModalOpen: Boolean(isOpen) }),
+  
+  fetchPrediction: async (locationName, coords = null) => {
+    const loc = locationName || get().activeTarget || 'Gandhinagar'
+    set({ isPredicting: true, predictionError: null })
+    try {
+      let queryParams = `location=${encodeURIComponent(loc)}`
+      if (coords && coords.lat != null && coords.lon != null) {
+        queryParams += `&lat=${coords.lat}&lon=${coords.lon}`
+      }
+      
+      let res;
+      try {
+        res = await fetch(`/api/predict?${queryParams}`);
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          throw new Error('Proxy returned non-JSON, fallback to direct port 3005');
+        }
+      } catch {
+        // Direct backend fallback
+        res = await fetch(`http://127.0.0.1:3005/api/predict?${queryParams}`);
+      }
+
+      if (!res.ok) throw new Error(`Prediction API returned ${res.status}`);
+      const data = await res.json();
+      set({ predictionData: data, isPredicting: false, predictionError: null });
+      return data;
+    } catch (err) {
+      console.error('Fetch prediction error:', err);
+      set({ isPredicting: false, predictionError: err.message });
+      return null;
+    }
+  },
 
   /**
    * Auto-refresh management
@@ -390,3 +469,6 @@ export const useDisasterStore = create((set, get) => ({
     alertBanners: state.alertBanners.filter(a => a.id !== id)
   })),
 }))
+
+export default useDisasterStore
+

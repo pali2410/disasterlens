@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, forwardRef, useImperativeHandle } from "react";
 import { useDisasterStore } from "../../store/useDisasterStore";
+import { geocodeLocationName } from "../../services/dristiContextService";
 import {
   Bot,
   Send,
@@ -10,6 +11,7 @@ import {
   Users,
   MapPin,
   Clock,
+  Mic,
 } from "lucide-react";
 
 const QUICK_PROMPTS = [
@@ -45,7 +47,7 @@ const QUICK_PROMPTS = [
   },
 ];
 
-export default function DisasterChat() {
+function DisasterChat({ }, ref) {
   const { selectedEvent } = useDisasterStore();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -72,12 +74,36 @@ export default function DisasterChat() {
     }
   }, [selectedEvent?.id]);
 
+  const executeChatAction = (text) => {
+    if (!text) return text;
+    const match = text.match(/<ACTION\s+type="([^"]+)"\s+payload="([^"]*)"\s*\/?>/i);
+    if (match) {
+      const type = match[1].toUpperCase();
+      const payload = match[2];
+      const disasterStore = useDisasterStore.getState();
+
+      if (type === 'SET_TARGET' && payload) {
+        disasterStore.setActiveTarget(payload);
+        disasterStore.setFilter('searchText', payload);
+        geocodeLocationName(payload).then(coords => {
+          if (coords) disasterStore.setTargetCoords(coords);
+        }).catch(() => {});
+      } else if (type === 'CLEAR_TARGET') {
+        disasterStore.resetFilters();
+      } else if (type === 'SET_MAP_MODE') {
+        disasterStore.setSatelliteMode(payload.toLowerCase().includes('satellite'));
+      }
+      return text.replace(/<ACTION[^>]*\/?>/gi, '').trim();
+    }
+    return text;
+  };
+
   const sendMessage = useCallback(
-    async (text) => {
+    async (text, isVoice = false) => {
       const userText = (text || input).trim();
       if (!userText || streaming) return;
       setInput("");
-      const userMsg = { role: "user", content: userText, id: Date.now() };
+      const userMsg = { role: "user", content: userText, id: Date.now(), isVoice };
       const newMessages = [...messages, userMsg];
       setMessages(newMessages);
       setStreaming(true);
@@ -119,12 +145,10 @@ export default function DisasterChat() {
                 setStreamingText(fullText);
               }
               if (parsed.done || parsed.error) {
-                const finalText = parsed.error
-                  ? `Error: ${parsed.error}`
-                  : fullText;
+                const cleanedText = executeChatAction(parsed.error ? `Error: ${parsed.error}` : fullText);
                 setMessages((prev) => [
                   ...prev,
-                  { role: "assistant", content: finalText, id: Date.now() },
+                  { role: "assistant", content: cleanedText, id: Date.now() },
                 ]);
                 setStreamingText("");
                 setStreaming(false);
@@ -133,11 +157,13 @@ export default function DisasterChat() {
             } catch {}
           }
         }
-        if (fullText)
+        if (fullText) {
+          const cleanedText = executeChatAction(fullText);
           setMessages((prev) => [
             ...prev,
-            { role: "assistant", content: fullText, id: Date.now() },
+            { role: "assistant", content: cleanedText, id: Date.now() },
           ]);
+        }
         setStreamingText("");
         setStreaming(false);
       } catch (e) {
@@ -176,6 +202,9 @@ export default function DisasterChat() {
     .replace(/^[-] (.+)$/gm, '<div style="padding-left:14px;margin:2px 0;position:relative"><span style="position:absolute;left:2px;color:var(--violet)">-</span> $1</div>')
     .replace(/^\d+\. (.+)$/gm, '<div style="padding-left:14px;margin:2px 0">$&</div>')
     .replace(/\n{2,}/g, '<br/><br/>').replace(/\n/g, '<br/>')
+
+  // Expose sendMessage to parent (Dristi voice assistant)
+  useImperativeHandle(ref, () => ({ sendMessage }), [sendMessage]);
 
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100%', background:'var(--surface)', color:'var(--text)' }}>
@@ -338,9 +367,15 @@ export default function DisasterChat() {
                   textTransform: "uppercase",
                   letterSpacing: "0.06em",
                   paddingLeft: 4,
+                  display: 'flex', alignItems: 'center', gap: 6,
                 }}
               >
                 DisasterLens AI
+              </div>
+            )}
+            {msg.role === "user" && msg.isVoice && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 9, color: 'var(--text-dim)', paddingRight: 4 }}>
+                <Mic size={9} /> Voice
               </div>
             )}
             <div
@@ -560,3 +595,5 @@ export default function DisasterChat() {
     </div>
   );
 }
+
+export default forwardRef(DisasterChat);

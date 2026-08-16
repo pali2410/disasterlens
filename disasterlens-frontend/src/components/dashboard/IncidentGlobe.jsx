@@ -7,6 +7,7 @@ import { useDisasterStore } from '../../store/useDisasterStore'
 import { resolveCoordinates } from '../../utils/nlpClassifier'
 import { SERVICE_COLORS } from '../../services/emergencyServicesService'
 import { ArrowLeft, Loader2, Hospital, ShieldAlert, Flame, Home, Map } from 'lucide-react'
+import { filterEvents } from '../../services/aggregatorService'
 
 const TYPE_COLORS = {
   EARTHQUAKE: '#7C3AED',
@@ -69,7 +70,8 @@ export default function IncidentGlobe() {
   const { 
     getMapEvents, selectedEvent, selectEvent,
     targetCoords, globeFocusMode, nearbyServices, clearSelectedEvent,
-    isSatelliteMode, setSatelliteMode, sidebarOpen, filters
+    isSatelliteMode, setSatelliteMode, sidebarOpen, filters, activeTarget,
+    globeZoomTrigger
   } = useDisasterStore()
 
   const [activeRoute, setActiveRoute] = useState(null)
@@ -106,51 +108,118 @@ export default function IncidentGlobe() {
 
   // Fly to locked target coords
   useEffect(() => {
-    if (targetCoords && targetCoords.lat != null && globeRef.current && !selectedEvent) {
+    if (targetCoords && targetCoords.lat != null && globeRef.current) {
       const lat = Number(targetCoords.lat)
       const lng = Number(targetCoords.lon || targetCoords.lng || 0)
       if (!isNaN(lat) && !isNaN(lng)) {
         globeRef.current.pointOfView({
           lat,
           lng,
-          altitude: 1.2
+          altitude: 0.65
         }, 1500)
       }
     }
-  }, [targetCoords, selectedEvent])
+  }, [targetCoords])
 
   // Reset globe when focus mode exits or when filters / target are cleared
   useEffect(() => {
-    if (!globeFocusMode && globeRef.current && !targetCoords && !selectedEvent && !filters.searchText) {
+    if (!globeFocusMode && globeRef.current && !targetCoords && !selectedEvent && !filters.searchText && !activeTarget) {
       globeRef.current.pointOfView({ lat: 20, lng: 0, altitude: 2.2 }, 1500)
     }
-  }, [globeFocusMode, targetCoords, selectedEvent, filters.searchText])
+  }, [globeFocusMode, targetCoords, selectedEvent, filters.searchText, activeTarget])
+
+  // Handle voice-driven Zoom In, Zoom Out, Percentage Zoom, and Reset Camera commands
+  useEffect(() => {
+    if (!globeZoomTrigger || !globeRef.current) return
+    const pov = globeRef.current.pointOfView()
+    const currentAlt = pov.altitude || 2.2
+    const { action, percent } = globeZoomTrigger
+    let newAlt = currentAlt
+
+    if (percent != null && !isNaN(percent)) {
+      const p = Math.max(1, Math.min(100, Number(percent)))
+      if (action === 'ZOOM_IN') {
+        // e.g. "Zoom in 55%" -> scales down altitude proportionally
+        newAlt = Math.max(0.12, currentAlt * Math.max(0.2, (1 - p / 100)))
+      } else if (action === 'ZOOM_OUT') {
+        // e.g. "Zoom out 55%" -> scales up altitude proportionally
+        newAlt = Math.min(4.5, currentAlt * (1 + p / 100))
+      } else {
+        // Absolute percentage: 100% = 0.15 (closest), 0% = 3.5 (farthest)
+        newAlt = Math.max(0.12, Math.min(4.5, 3.5 - (p / 100) * 3.35))
+      }
+    } else {
+      if (action === 'ZOOM_IN') {
+        newAlt = Math.max(0.15, currentAlt * 0.5)
+      } else if (action === 'ZOOM_OUT') {
+        newAlt = Math.min(4.5, currentAlt * 1.8)
+      } else if (action === 'RESET') {
+        newAlt = 2.2
+      }
+    }
+
+    globeRef.current.pointOfView({ ...pov, altitude: newAlt }, 800)
+  }, [globeZoomTrigger])
 
   // Search fly-to
   useEffect(() => {
-    if (filters.searchText?.length > 2 && globeRef.current && !targetCoords && !selectedEvent) {
-      // Lazily pull the 14,000 events ONLY when actively searching to avoid continuous frame drops
-      const allEvents = useDisasterStore.getState().getMapEvents();
+    if ((filters.searchText?.length > 2 || activeTarget?.length > 2) && globeRef.current && !targetCoords && !selectedEvent) {
+      const query = (filters.searchText || activeTarget).toLowerCase()
+      const allEvents = useDisasterStore.getState().events || []
       const match = allEvents.find(e => {
-        const text = `${e.title} ${e.description} ${e.country || ''}`.toLowerCase()
-        return text.includes(filters.searchText.toLowerCase())
+        const text = `${e.title} ${e.description} ${e.country || ''} ${e.city || ''}`.toLowerCase()
+        return text.includes(query)
       })
-      if (match?.lat != null && match?.lon != null) {
-        const lat = Number(match.lat)
-        const lng = Number(match.lon)
-        if (!isNaN(lat) && !isNaN(lng)) {
-          globeRef.current.pointOfView({ lat, lng, altitude: 1.2 }, 1500)
+      if (match) {
+        const coords = resolveCoordinates(match)
+        if (coords?.lat != null && coords?.lon != null) {
+          const lat = Number(coords.lat)
+          const lng = Number(coords.lon)
+          if (!isNaN(lat) && !isNaN(lng)) {
+            globeRef.current.pointOfView({ lat, lng, altitude: 0.65 }, 1500)
+          }
         }
       }
     }
-  }, [filters.searchText, targetCoords, selectedEvent])
+  }, [filters.searchText, activeTarget, targetCoords, selectedEvent])
+
+  const events = useDisasterStore(state => state.events)
+  const aiEvents = useDisasterStore(state => state.aiEvents)
 
   const pointCacheRef = useRef(new window.Map())
 
   // ── Disaster dots ─────────────────────────────────────────────────────────
   const disasterPoints = useMemo(() => {
-    // The globe remains completely empty until a user clicks on an event
-    const eventsToShow = selectedEvent ? [selectedEvent] : []
+    const isTargetActive = Boolean(activeTarget || filters.searchText || targetCoords)
+    const targetQuery = (filters.searchText || activeTarget || '').toLowerCase().trim()
+
+    let eventsToShow = []
+
+    if (selectedEvent) {
+      // User or AI selected an event from feed/voice
+      eventsToShow = [selectedEvent]
+    } else if (isTargetActive && targetQuery.length > 1) {
+      // User or AI locked onto a target (e.g. India)
+      const effectiveFilters = {
+        ...filters,
+        searchText: targetQuery
+      }
+      const allFiltered = filterEvents(events || [], effectiveFilters)
+      const filteredAi = filterEvents(aiEvents || [], effectiveFilters)
+      const targetScanEvents = (events || []).filter(e => e.id?.startsWith('target-') || e.source?.includes('Targeted'))
+      const combinedAll = [...targetScanEvents, ...allFiltered, ...filteredAi]
+      
+      const uniqueEvents = Array.from(new window.Map(combinedAll.map(item => [item.id || item.url || item.title, item])).values())
+      
+      eventsToShow = uniqueEvents.filter(e => {
+        if (e.id?.startsWith('target-') || e.source?.includes('Targeted')) return true
+        const text = `${e.title || ''} ${e.country || ''} ${e.state || ''} ${e.city || ''} ${e.locationName || ''}`.toLowerCase()
+        return text.includes(targetQuery)
+      })
+    } else {
+      // Default: clean, zero-lag globe! No global dot clutter!
+      eventsToShow = []
+    }
 
     const currentKeys = new Set()
     const results = []
@@ -158,18 +227,15 @@ export default function IncidentGlobe() {
       const coords = resolveCoordinates(e)
       if (!coords || isNaN(coords.lat) || isNaN(coords.lon)) continue
       const isSelected = selectedEvent && (
-        (e.id && e.id === selectedEvent.id) || (e.url && e.url === selectedEvent.url)
+        (e.id && e.id === selectedEvent.id) || (e.url && e.url === selectedEvent.url) || (e.title && e.title === selectedEvent.title)
       )
       
       let baseR = getMarkerRadius(e)
-      let finalSize = baseR * 1.2
-      if (isSatelliteMode) {
-        finalSize = 0.15;
-      }
+      let finalSize = isSatelliteMode ? Math.max(0.6, baseR * 0.9) : baseR * 1.4
+      const color = getMarkerColor(e)
 
       const key = e.id || e.url || e.title
       currentKeys.add(key)
-      const color = getMarkerColor(e)
 
       let point = pointCacheRef.current.get(key)
       if (!point || point.size !== finalSize || point.color !== color || point.isSelected !== isSelected || point.lat !== coords.lat || point.lng !== coords.lon) {
@@ -183,7 +249,7 @@ export default function IncidentGlobe() {
           isSelected,
           kind: 'disaster',
           baseRadius: baseR,
-          altitude: 0.001,
+          altitude: 0.005,
         }
         pointCacheRef.current.set(key, point)
       }
@@ -196,7 +262,7 @@ export default function IncidentGlobe() {
     }
 
     return results
-  }, [globeFocusMode, selectedEvent, isSatelliteMode])
+  }, [globeFocusMode, selectedEvent, isSatelliteMode, filters.searchText, activeTarget, targetCoords, events, aiEvents])
 
   // ── Emergency service dots (only in focus mode) ───────────────────────────
   const servicePoints = useMemo(() => {
@@ -224,10 +290,15 @@ export default function IncidentGlobe() {
   // Merge all points for the globe
   const allPoints = useMemo(() => [...disasterPoints, ...servicePoints], [disasterPoints, servicePoints])
 
-  // Rings only around the selected disaster
-  const ringsData = useMemo(() =>
-    disasterPoints.filter(p => p.isSelected),
-  [disasterPoints])
+  // Rings around all highlighted target disasters, plus extra intense for selected disaster
+  const ringsData = useMemo(() => {
+    return disasterPoints.map(p => ({
+      ...p,
+      ringSize: p.isSelected ? Math.max(p.baseRadius * 6, 5) : Math.max(p.baseRadius * 3.5, 3),
+      propagationSpeed: p.isSelected ? 3.5 : 2.0,
+      repeatPeriod: p.isSelected ? 700 : 1200
+    }))
+  }, [disasterPoints])
 
   const stableArcsData = useMemo(() => activeRoute ? [activeRoute] : EMPTY_ARRAY, [activeRoute])
   const stablePointsData = useMemo(() => allPoints, [allPoints])
@@ -236,9 +307,6 @@ export default function IncidentGlobe() {
 
   return (
     <div className="absolute inset-0 bg-transparent overflow-hidden cursor-crosshair">
-
-
-
       <Globe
         ref={globeRef}
         width={dimensions.width}
@@ -248,16 +316,104 @@ export default function IncidentGlobe() {
         backgroundImageUrl="//unpkg.com/three-globe/example/img/night-sky.png"
         globeTileEngineUrl={isSatelliteMode ? (x, y, l) => `https://mt1.google.com/vt/lyrs=s&x=${x}&y=${y}&z=${l}` : null}
 
-        htmlElementsData={stablePointsData.filter(d => d.kind !== 'disaster')}
+        htmlElementsData={stablePointsData}
         htmlLat="lat"
         htmlLng="lng"
         htmlElement={d => {
           const el = document.createElement('div');
+          
+          if (d.kind === 'disaster') {
+            const isSel = d.isSelected;
+            const markerBg = d.color || '#ef4444';
+            el.innerHTML = `
+              <div style="
+                position: relative;
+                cursor: pointer;
+                pointer-events: auto;
+                transform: translate(-50%, -50%);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              ">
+                <!-- Glowing Ripple Animation -->
+                <div style="
+                  position: absolute;
+                  width: ${isSel ? '36px' : '26px'};
+                  height: ${isSel ? '36px' : '26px'};
+                  border-radius: 50%;
+                  background: ${markerBg};
+                  opacity: 0.45;
+                  animation: pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+                "></div>
+                
+                <!-- Center Beacon -->
+                <div style="
+                  position: relative;
+                  width: ${isSel ? '22px' : '16px'};
+                  height: ${isSel ? '22px' : '16px'};
+                  border-radius: 50%;
+                  background: ${markerBg};
+                  border: 2px solid #ffffff;
+                  box-shadow: 0 0 14px ${markerBg}, 0 2px 6px rgba(0,0,0,0.85);
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  transition: transform 0.2s;
+                ">
+                </div>
+
+                <!-- Hover Tooltip -->
+                <div class="pin-label" style="
+                  position: absolute;
+                  bottom: 125%;
+                  left: 50%;
+                  transform: translateX(-50%);
+                  background: rgba(15,23,42,0.96);
+                  color: white;
+                  padding: 6px 10px;
+                  border-radius: 6px;
+                  font-size: 11px;
+                  font-family: system-ui, -apple-system, sans-serif;
+                  font-weight: 600;
+                  white-space: nowrap;
+                  border: 1px solid ${markerBg}88;
+                  box-shadow: 0 6px 16px rgba(0,0,0,0.7);
+                  opacity: 0;
+                  transition: opacity 0.2s, transform 0.2s;
+                  pointer-events: none;
+                  z-index: 1000;
+                ">
+                  <div style="color: ${markerBg}; font-size: 9px; text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px;">
+                    ${d.event?.type || 'INCIDENT'} • ${d.event?.category || 'ALERT'}
+                  </div>
+                  <div style="margin-top: 2px; max-width: 220px; overflow: hidden; text-overflow: ellipsis;">${d.label || 'Disaster Report'}</div>
+                  ${d.event?.city || d.event?.locationName || d.event?.country ? `<div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">📍 ${[d.event.city, d.event.state, d.event.country].filter(Boolean).join(', ')}</div>` : ''}
+                </div>
+              </div>
+            `;
+            
+            el.onmouseenter = () => {
+              const label = el.querySelector('.pin-label');
+              if (label) { label.style.opacity = '1'; label.style.transform = 'translateX(-50%) translateY(-2px)'; }
+            };
+            el.onmouseleave = () => {
+              const label = el.querySelector('.pin-label');
+              if (label) { label.style.opacity = '0'; label.style.transform = 'translateX(-50%) translateY(0)'; }
+            };
+            el.onclick = (e) => {
+              e.stopPropagation();
+              if (d.event) selectEvent(d.event);
+            };
+            return el;
+          }
+
+          // Emergency Service Pin
           el.innerHTML = `
             <div style="
               width: 24px; height: 32px; 
               filter: drop-shadow(0px 4px 4px rgba(0,0,0,0.7));
               cursor: pointer;
+              pointer-events: auto;
               transform: translate(-50%, -100%);
               position: relative;
             ">
@@ -313,33 +469,32 @@ export default function IncidentGlobe() {
         }}
 
         customLayerData={stablePointsData.filter(d => d.kind === 'disaster')}
+        customLayerAltitude={0.006}
         customThreeObject={d => {
           const material = new THREE.MeshBasicMaterial({
             color: d.color,
             transparent: true,
-            opacity: 0.45,
-            depthWrite: false, // Prevents overlapping Z-fighting flickering completely
-            blending: THREE.AdditiveBlending // Creates a beautiful 2D heatmap glow effect where they overlap
+            opacity: 0.55,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
           });
           const mesh = new THREE.Mesh(heatmapGeometry, material);
-          const scale = d.size * (d.isSelected ? 4 : 2.5) * 8; // Adjust base scale for disasters
+          const scale = d.size * (d.isSelected ? 5 : 3.5) * 8;
           mesh.scale.set(scale, scale, scale);
           return mesh;
         }}
         customThreeObjectUpdate={(obj, d) => {
-          // Object is automatically positioned at lat/lon/altitude by react-globe.gl
-          // We just need to rotate it so it lies flat on the sphere surface
           obj.lookAt(new THREE.Vector3(0, 0, 0));
         }}
 
         ringsData={ringsData}
         ringLat="lat"
         ringLng="lng"
-        ringAltitude={0.005}
+        ringAltitude={0.008}
         ringColor={d => t => `${d.color}${Math.floor((1-t)*255).toString(16).padStart(2, '0')}`}
-        ringMaxRadius={d => Math.max(d.baseRadius * 4, 3)}
-        ringPropagationSpeed={3}
-        ringRepeatPeriod={800}
+        ringMaxRadius={d => d.ringSize || 4}
+        ringPropagationSpeed={d => d.propagationSpeed || 2.5}
+        ringRepeatPeriod={d => d.repeatPeriod || 900}
 
         arcsData={stableArcsData}
         arcStartLat="startLat"

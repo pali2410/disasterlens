@@ -6,7 +6,26 @@
  */
 
 const OLLAMA_BASE = 'http://127.0.0.1:11434';
-const MODEL = 'qwen2:7b'; // Best balance of quality vs speed for RTX 3050
+
+let cachedBestModel = null;
+export async function getBestOllamaModel() {
+  if (cachedBestModel) return cachedBestModel;
+  try {
+    const res = await fetch(`${OLLAMA_BASE}/api/tags`, { signal: AbortSignal.timeout(2000) });
+    if (res.ok) {
+      const data = await res.json();
+      const names = data.models?.map(m => m.name) || [];
+      const preference = ['llama3.1:8b', 'qwen2.5:7b', 'qwen2:7b', 'llama3:8b', 'mistral'];
+      for (const p of preference) {
+        if (names.some(n => n.includes(p))) {
+          cachedBestModel = p;
+          return p;
+        }
+      }
+    }
+  } catch {}
+  return 'qwen2:7b';
+}
 
 import { getCachedAnalysis, cacheAnalysis } from './brainService.js';
 import * as cheerio from 'cheerio';
@@ -20,8 +39,9 @@ export async function checkOllamaStatus() {
     if (!res.ok) return { online: false, model: false };
     const data = await res.json();
     const models = data.models?.map(m => m.name) || [];
-    const hasModel = models.some(m => m.includes('qwen2'));
-    return { online: true, model: hasModel, availableModels: models };
+    const bestModel = await getBestOllamaModel();
+    const hasModel = models.some(m => m.includes(bestModel.split(':')[0]));
+    return { online: true, model: hasModel, availableModels: models, activeModel: bestModel };
   } catch {
     return { online: false, model: false };
   }
@@ -48,26 +68,53 @@ export async function pullQwenModel() {
   return false;
 }
 
+const SOUP_BASE = 'http://127.0.0.1:8000';
+
 /**
- * Run a Qwen prompt with timeout and retry
+ * Run a Qwen prompt with timeout and retry, trying Soup Server first, then Ollama
  */
 async function runQwenPrompt(prompt, timeoutMs = 30000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   
   try {
+    // Attempt 1: Try Soup Fine-Tuned Model Server (OpenAI Compatible)
+    try {
+      const soupRes = await fetch(`${SOUP_BASE}/v1/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: 'disaster-intelligence-model',
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.1,
+          max_tokens: 300
+        })
+      });
+      
+      if (soupRes.ok) {
+        const soupData = await soupRes.json();
+        const content = soupData.choices[0].message.content;
+        return JSON.parse(content);
+      }
+    } catch (e) {
+      // Soup server not running or failed, fallback to Ollama
+    }
+
+    // Attempt 2: Fallback to Base Ollama (8B / 7B)
+    const activeModel = await getBestOllamaModel();
     const res = await fetch(`${OLLAMA_BASE}/api/generate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({
-        model: 'qwen2:7b',
+        model: activeModel,
         prompt,
         stream: false,
         format: 'json',
         options: {
-          temperature: 0.1,  // Low temperature for consistent structured output
-          num_predict: 300,  // Limit response length for speed
+          temperature: 0.1,
+          num_predict: 300,
         }
       })
     });

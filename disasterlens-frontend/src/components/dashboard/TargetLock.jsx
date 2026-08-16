@@ -1,10 +1,15 @@
 import { useState, useEffect } from 'react';
 import { Target } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useDisasterStore } from '../../store/useDisasterStore';
 
 export default function TargetLock({ onTargetChanged }) {
-  const [targetInput, setTargetInput] = useState('');
-  const [activeTarget, setActiveTarget] = useState('');
+  const storeTarget = useDisasterStore(state => state.activeTarget);
+  const [targetInput, setTargetInput] = useState(storeTarget || '');
+
+  useEffect(() => {
+    setTargetInput(storeTarget || '');
+  }, [storeTarget]);
 
   useEffect(() => {
     fetch('/api/target-location')
@@ -15,7 +20,7 @@ export default function TargetLock({ onTargetChanged }) {
       .then(d => {
         if (d && d.targetLocation) {
           setTargetInput(d.targetLocation);
-          setActiveTarget(d.targetLocation);
+          useDisasterStore.getState().setActiveTarget(d.targetLocation);
         }
       }).catch(() => { /* ignore dev server proxy boot errors */ });
   }, []);
@@ -27,7 +32,7 @@ export default function TargetLock({ onTargetChanged }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ targetLocation: targetInput })
       });
-      setActiveTarget(targetInput);
+      useDisasterStore.getState().setActiveTarget(targetInput);
       toast.success(targetInput ? `Target Locked: ${targetInput}` : 'Target Removed: Returning to Global');
       if (onTargetChanged) {
         onTargetChanged(targetInput);
