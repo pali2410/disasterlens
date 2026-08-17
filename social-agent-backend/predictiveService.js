@@ -165,51 +165,95 @@ async function scrapeLocationLiveNews(query, country = '') {
 
 /**
  * Fetch real-time weather, atmospheric, and satellite telemetry
+ * Concurrently ingests Open-Meteo High-Resolution Ensemble,
+ * wttr.in Real-Time Live Ground Weather Stations, and RainViewer Global Radar.
  */
-async function fetchTelemetry(lat, lon) {
+async function fetchTelemetry(lat, lon, locationName = '') {
   const telemetry = {
     current: null,
     hourly: null,
     daily: null,
+    minutely15: null,
     riverDischarge: null,
     airQuality: null,
-    elevation: 20
+    elevation: 20,
+    groundStation: null,
+    radar: null
   };
 
-  // 1. Weather Forecast Telemetry
-  try {
-    const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,surface_pressure,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=precipitation_probability,precipitation,rain,weather_code,surface_pressure,wind_speed_10m,wind_gusts_10m,soil_moisture_0_to_1cm&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,rain_sum,precipitation_hours,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max&timezone=auto`;
-    const res = await fetch(weatherUrl, { signal: AbortSignal.timeout(10000) });
-    if (res.ok) {
-      const data = await res.json();
-      telemetry.current = data.current || {};
-      telemetry.hourly = data.hourly || {};
-      telemetry.daily = data.daily || {};
-      telemetry.elevation = data.elevation || 20;
-    }
-  } catch (e) {
-    console.warn('[Predictive] Weather API error:', e.message);
+  const [weatherRes, wttrRes, radarRes, floodRes, aqiRes] = await Promise.allSettled([
+    // 1. Open-Meteo High-Resolution Multi-Model Ensemble
+    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m&minutely_15=precipitation,rain,snowfall,weather_code&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,rain,showers,weather_code,surface_pressure,cloud_cover,visibility,wind_speed_10m,wind_gusts_10m,soil_moisture_0_to_1cm&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,rain_sum,showers_sum,precipitation_hours,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max&timezone=auto`, {
+      signal: AbortSignal.timeout(10000)
+    }).then(r => r.ok ? r.json() : null),
+
+    // 2. wttr.in Live Real-Time Ground Meteorological Station Network
+    fetch(`https://wttr.in/${encodeURIComponent(locationName || `${lat},${lon}`)}?format=j1`, {
+      headers: { 'User-Agent': 'DisasterLens-AI/2.0' },
+      signal: AbortSignal.timeout(8000)
+    }).then(r => r.ok ? r.json() : null),
+
+    // 3. RainViewer Global Doppler Weather Radar Feed
+    fetch('https://api.rainviewer.com/public/weather-maps.json', {
+      signal: AbortSignal.timeout(6000)
+    }).then(r => r.ok ? r.json() : null),
+
+    // 4. Global Flood Awareness / River Discharge Telemetry
+    fetch(`https://flood-api.open-meteo.com/v1/flood?latitude=${lat}&longitude=${lon}&daily=river_discharge,river_discharge_mean,river_discharge_max&forecast_days=7`, {
+      signal: AbortSignal.timeout(7000)
+    }).then(r => r.ok ? r.json() : null),
+
+    // 5. Real-Time Air Quality & Particulate Telemetry
+    fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm10,pm2_5,carbon_monoxide,dust,uv_index`, {
+      signal: AbortSignal.timeout(7000)
+    }).then(r => r.ok ? r.json() : null)
+  ]);
+
+  if (weatherRes.status === 'fulfilled' && weatherRes.value) {
+    const data = weatherRes.value;
+    telemetry.current = data.current || {};
+    telemetry.hourly = data.hourly || {};
+    telemetry.daily = data.daily || {};
+    telemetry.minutely15 = data.minutely_15 || {};
+    telemetry.elevation = data.elevation || 20;
   }
 
-  // 2. Global Flood Awareness / River Discharge Telemetry
-  try {
-    const floodUrl = `https://flood-api.open-meteo.com/v1/flood?latitude=${lat}&longitude=${lon}&daily=river_discharge,river_discharge_mean,river_discharge_max&forecast_days=7`;
-    const res = await fetch(floodUrl, { signal: AbortSignal.timeout(8000) });
-    if (res.ok) {
-      const data = await res.json();
-      telemetry.riverDischarge = data.daily || {};
-    }
-  } catch {}
+  if (wttrRes.status === 'fulfilled' && wttrRes.value?.current_condition?.[0]) {
+    const cond = wttrRes.value.current_condition[0];
+    telemetry.groundStation = {
+      temp_C: parseFloat(cond.temp_C),
+      feelsLikeC: parseFloat(cond.FeelsLikeC),
+      humidity: parseFloat(cond.humidity),
+      precipMM: parseFloat(cond.precipMM || '0'),
+      weatherDesc: cond.weatherDesc?.[0]?.value || '',
+      cloudCover: parseFloat(cond.cloudcover || '0'),
+      windSpeedKmph: parseFloat(cond.windspeedKmph || '0'),
+      pressureHpa: parseFloat(cond.pressure || '1013'),
+      observationTime: cond.observation_time || ''
+    };
+  }
 
-  // 3. Air Quality & Wildfire Particulate Telemetry
-  try {
-    const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm10,pm2_5,carbon_monoxide,dust,uv_index`;
-    const res = await fetch(aqiUrl, { signal: AbortSignal.timeout(8000) });
-    if (res.ok) {
-      const data = await res.json();
-      telemetry.airQuality = data.current || {};
+  if (radarRes.status === 'fulfilled' && radarRes.value) {
+    const rData = radarRes.value;
+    const pastFrames = rData.radar?.past || [];
+    const latestFrame = pastFrames.length > 0 ? pastFrames[pastFrames.length - 1] : null;
+    if (latestFrame && rData.host) {
+      telemetry.radar = {
+        host: rData.host,
+        timestamp: latestFrame.time,
+        path: latestFrame.path,
+        tileUrlTemplate: `${rData.host}${latestFrame.path}/256/{z}/{x}/{y}/2/1_1.png`
+      };
     }
-  } catch {}
+  }
+
+  if (floodRes.status === 'fulfilled' && floodRes.value) {
+    telemetry.riverDischarge = floodRes.value.daily || {};
+  }
+
+  if (aqiRes.status === 'fulfilled' && aqiRes.value) {
+    telemetry.airQuality = aqiRes.value.current || {};
+  }
 
   return telemetry;
 }
@@ -272,17 +316,39 @@ function calculateDisasterRisks(telemetry, location) {
   const flood = telemetry.riverDischarge || {};
   const aqi = telemetry.airQuality || {};
   const elev = telemetry.elevation || 0;
+  const gs = telemetry.groundStation || {};
 
-  const temp = cur.temperature_2m ?? 28;
-  const humidity = cur.relative_humidity_2m ?? 60;
-  const pressure = cur.surface_pressure ?? 1012;
-  const windSpeed = cur.wind_speed_10m ?? 12;
-  const windGusts = cur.wind_gusts_10m ?? 18;
-  const rainNow = cur.rain ?? cur.precipitation ?? 0;
+  // Prioritize real-time ground weather station measurements
+  const temp = gs.temp_C != null && !isNaN(gs.temp_C) ? gs.temp_C : (cur.temperature_2m ?? 28);
+  const humidity = gs.humidity != null && !isNaN(gs.humidity) ? gs.humidity : (cur.relative_humidity_2m ?? 60);
+  const pressure = gs.pressureHpa != null && !isNaN(gs.pressureHpa) && gs.pressureHpa < 1050 && gs.pressureHpa > 900 
+    ? gs.pressureHpa 
+    : (cur.surface_pressure ?? 1012);
+  const windSpeed = gs.windSpeedKmph != null && !isNaN(gs.windSpeedKmph) ? gs.windSpeedKmph : (cur.wind_speed_10m ?? 12);
+  const windGusts = cur.wind_gusts_10m ?? gs.windSpeedKmph ?? 18;
+  
+  const minutelyRain = (telemetry.minutely15?.rain && telemetry.minutely15.rain[0]) || 0;
+  const rainNow = Math.max(cur.rain || 0, cur.precipitation || 0, gs.precipMM || 0, minutelyRain);
+
   const pm25 = aqi.pm2_5 ?? 15;
-  const uvIndex = aqi.uv_index ?? 5;
+  const uvIndex = gs.uvIndex != null && !isNaN(gs.uvIndex) ? gs.uvIndex : (aqi.uv_index ?? 5);
   const weatherCode = cur.weather_code ?? 0;
-  const weatherCondition = WMO_WEATHER_MAP[weatherCode] || 'Clear Conditions';
+
+  // Real-time Weather Condition synthesis
+  let weatherCondition = '';
+  if (gs.weatherDesc && gs.weatherDesc.trim().length > 1) {
+    weatherCondition = gs.weatherDesc.trim();
+  } else if (WMO_WEATHER_MAP[weatherCode]) {
+    weatherCondition = WMO_WEATHER_MAP[weatherCode];
+  } else {
+    weatherCondition = 'Partly Cloudy';
+  }
+
+  // If live precipitation or high ground moisture is detected, reflect it immediately
+  const isRaining = rainNow > 0 || /rain|shower|drizzle|thunder|monsoon|snow/i.test(weatherCondition);
+  if (isRaining && !/rain|shower|drizzle|thunder|snow/i.test(weatherCondition)) {
+    weatherCondition = rainNow > 2 ? 'Moderate Rain Showers' : 'Light Rain / Drizzle';
+  }
 
   const rainSum7d = (daily.rain_sum || []).reduce((acc, v) => acc + (v || 0), 0);
   const maxRainDay = Math.max(...(daily.rain_sum || [0]), rainNow);
@@ -293,10 +359,16 @@ function calculateDisasterRisks(telemetry, location) {
   const soilMoistures = hourly.soil_moisture_0_to_1cm || [];
   const avgSoilMoisture = soilMoistures.length > 0 
     ? soilMoistures.slice(0, 24).reduce((a, b) => a + (b || 0), 0) / 24 
-    : 0.25;
+    : (isRaining ? 0.42 : 0.25);
 
-  // 1. Flood Risk
+  // 1. Flood & Waterlogging Risk
   let floodScore = 0;
+  if (isRaining) {
+    if (rainNow >= 10) floodScore += 40;
+    else if (rainNow >= 2) floodScore += 25;
+    else floodScore += 15;
+  }
+
   if (maxRainDay > 100) floodScore += 45;
   else if (maxRainDay > 50) floodScore += 30;
   else if (maxRainDay > 25) floodScore += 18;
@@ -313,7 +385,7 @@ function calculateDisasterRisks(telemetry, location) {
   if (riverDischarges.length > 0 && riverDischarges[0] > 100) {
     floodScore += 15;
   }
-  floodScore = Math.min(100, Math.max(5, Math.round(floodScore)));
+  floodScore = Math.min(100, Math.max(isRaining ? 28 : 5, Math.round(floodScore)));
 
   // 2. Cyclone / Storm Risk
   let cycloneScore = 0;
@@ -331,18 +403,20 @@ function calculateDisasterRisks(telemetry, location) {
 
   // 3. Wildfire Risk
   let wildfireScore = 0;
-  if (maxTemp7d > 42) wildfireScore += 35;
-  else if (maxTemp7d > 38) wildfireScore += 25;
-  else if (maxTemp7d > 34) wildfireScore += 12;
+  if (!isRaining) {
+    if (maxTemp7d > 42) wildfireScore += 35;
+    else if (maxTemp7d > 38) wildfireScore += 25;
+    else if (maxTemp7d > 34) wildfireScore += 12;
 
-  if (humidity < 18) wildfireScore += 30;
-  else if (humidity < 28) wildfireScore += 20;
-  else if (humidity < 38) wildfireScore += 10;
+    if (humidity < 18) wildfireScore += 30;
+    else if (humidity < 28) wildfireScore += 20;
+    else if (humidity < 38) wildfireScore += 10;
 
-  if (maxGust7d > 40) wildfireScore += 20;
-  else if (maxGust7d > 25) wildfireScore += 10;
+    if (maxGust7d > 40) wildfireScore += 20;
+    else if (maxGust7d > 25) wildfireScore += 10;
 
-  if (avgSoilMoisture < 0.15 && rainSum7d < 2) wildfireScore += 15;
+    if (avgSoilMoisture < 0.15 && rainSum7d < 2) wildfireScore += 15;
+  }
   wildfireScore = Math.min(100, Math.max(3, Math.round(wildfireScore)));
 
   // 4. Heatwave
@@ -354,7 +428,7 @@ function calculateDisasterRisks(telemetry, location) {
   else if (minTemp7d <= -5) heatwaveScore = 75;
   else heatwaveScore = 15;
 
-  if (uvIndex >= 9) heatwaveScore = Math.min(100, heatwaveScore + 10);
+  if (uvIndex >= 9 && !isRaining) heatwaveScore = Math.min(100, heatwaveScore + 10);
 
   // 5. Landslide
   let landslideScore = 0;
@@ -388,12 +462,14 @@ function calculateDisasterRisks(telemetry, location) {
   const threats = [
     {
       id: 'flood',
-      name: 'Flood & Flash Inundation',
+      name: isRaining ? 'Active Precipitation & Inundation' : 'Flood & Flash Inundation',
       score: floodScore,
       level: floodScore >= 70 ? 'CRITICAL' : floodScore >= 45 ? 'HIGH' : floodScore >= 25 ? 'MODERATE' : 'LOW',
-      trend: rainSum7d > 40 ? 'RISING' : 'STABLE',
-      peakWindow: rainSum7d > 50 ? 'Next 24–48 Hours' : 'Low immediate threat',
-      primaryDriver: `7-Day Rain: ${rainSum7d.toFixed(1)} mm | Soil Saturation: ${(avgSoilMoisture * 100).toFixed(0)}%`,
+      trend: (isRaining || rainSum7d > 40) ? 'RISING' : 'STABLE',
+      peakWindow: isRaining ? 'Active Rainfall in Progress' : (rainSum7d > 50 ? 'Next 24–48 Hours' : 'Low immediate threat'),
+      primaryDriver: isRaining 
+        ? `Active Rain: ${rainNow.toFixed(1)} mm | Soil Saturation: ${(avgSoilMoisture * 100).toFixed(0)}%`
+        : `7-Day Rain: ${rainSum7d.toFixed(1)} mm | Soil Saturation: ${(avgSoilMoisture * 100).toFixed(0)}%`,
       icon: '🌊'
     },
     {
@@ -413,7 +489,7 @@ function calculateDisasterRisks(telemetry, location) {
       level: wildfireScore >= 70 ? 'CRITICAL' : wildfireScore >= 45 ? 'HIGH' : wildfireScore >= 25 ? 'MODERATE' : 'LOW',
       trend: (temp > 35 && humidity < 25) ? 'RISING' : 'STABLE',
       peakWindow: (temp > 37 && humidity < 20) ? 'Peak Afternoon Hours' : 'Low ignition risk',
-      primaryDriver: `Max Temp: ${maxTemp7d.toFixed(1)}°C | Humidity: ${humidity}% | Fuel Dryness: High`,
+      primaryDriver: `Max Temp: ${maxTemp7d.toFixed(1)}°C | Humidity: ${humidity}% | Fuel Dryness: ${humidity < 30 ? 'High' : 'Low'}`,
       icon: '🔥'
     },
     {
@@ -431,7 +507,7 @@ function calculateDisasterRisks(telemetry, location) {
       name: 'Slope & Landslide Vulnerability',
       score: landslideScore,
       level: landslideScore >= 70 ? 'CRITICAL' : landslideScore >= 45 ? 'HIGH' : landslideScore >= 25 ? 'MODERATE' : 'LOW',
-      trend: (elev > 150 && rainSum7d > 50) ? 'RISING' : 'STABLE',
+      trend: (elev > 150 && (isRaining || rainSum7d > 50)) ? 'RISING' : 'STABLE',
       peakWindow: (elev > 150 && maxRainDay > 50) ? 'Next 24 Hours' : 'Stable terrain conditions',
       primaryDriver: `Terrain Elevation: ${elev}m | Peak 24h Rain: ${maxRainDay.toFixed(1)} mm`,
       icon: '🏔️'
@@ -472,11 +548,16 @@ function calculateDisasterRisks(telemetry, location) {
       surfacePressure: pressure,
       windSpeed,
       windGusts,
+      currentRainMm: parseFloat(rainNow.toFixed(1)),
       rainAccumulation7d: rainSum7d,
       soilMoisturePercent: Math.round(avgSoilMoisture * 100),
       pm25,
       uvIndex,
-      elevation: elev
+      elevation: elev,
+      isRaining,
+      groundStationObserved: Boolean(gs.weatherDesc),
+      observationTime: gs.observationTime || '',
+      radar: telemetry.radar || null
     }
   };
 }
@@ -574,7 +655,7 @@ export async function getDisasterPrediction(query, lat = null, lon = null) {
 
   // 2. Fetch multi-stream real-time telemetry + live internet news concurrently
   const [telemetry, liveNews] = await Promise.all([
-    fetchTelemetry(location.lat, location.lon),
+    fetchTelemetry(location.lat, location.lon, location.name),
     scrapeLocationLiveNews(location.name, location.country)
   ]);
 

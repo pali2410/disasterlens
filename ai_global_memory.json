@@ -29119,6 +29119,106 @@
       "lat": 45.4367,
       "lon": -118.625567,
       "isAnalyzed": true
+    },
+    "Medieval plague caused by volcano eruption, researchers say - dw.com_GLOBAL": {
+      "country": "Unknown",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Volcano Eruption",
+      "lat": 0,
+      "lon": 0,
+      "isAnalyzed": true
+    },
+    "Europe’s most dangerous volcano rumbles, and Italians weigh the risk - The Washi_GLOBAL": {
+      "country": "Italy",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Volcano Activity",
+      "lat": 42.6383,
+      "lon": 12.3808,
+      "isAnalyzed": true
+    },
+    "Stay-home order lifted for residents near La Palma volcano eruption - reuters.co_GLOBAL": {
+      "country": "Spain",
+      "state": "Unknown",
+      "city": "La Palma",
+      "village": "Unknown",
+      "disaster": "Volcano Eruption",
+      "lat": 28.7733,
+      "lon": -17.8639,
+      "isAnalyzed": true
+    },
+    "Green earthquake (Magnitude 5.7M, Depth:48.947km) in Indonesia 17/08/2026 00:46 _GLOBAL": {
+      "country": "Indonesia",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Earthquake",
+      "lat": -4.7252,
+      "lon": 129.1561,
+      "isAnalyzed": true
+    },
+    "Volcano guides at Mount Etna strike over new hiking restrictions - euronews.com_GLOBAL": {
+      "country": "Italy",
+      "state": "Unknown",
+      "city": "Catania",
+      "village": "Mount Etna",
+      "disaster": "Volcano",
+      "lat": 37.7053,
+      "lon": 15.0412,
+      "isAnalyzed": true
+    },
+    "Green forest fire notification in Brazil_GLOBAL": {
+      "country": "Brazil",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Forest Fire",
+      "lat": -20,
+      "lon": -48,
+      "isAnalyzed": true
+    },
+    "Green flood alert in South Korea_GLOBAL": {
+      "country": "South Korea",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Flood",
+      "lat": 37.565118,
+      "lon": 126.974674,
+      "isAnalyzed": true
+    },
+    "Green flood alert in Andorra_GLOBAL": {
+      "country": "Andorra",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Flood",
+      "lat": 42.9971,
+      "lon": 1.8915,
+      "isAnalyzed": true
+    },
+    "Green forest fire notification in Botswana_GLOBAL": {
+      "country": "Botswana",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Forest Fire",
+      "lat": -20.6214,
+      "lon": 25.8761,
+      "isAnalyzed": true
+    },
+    "🎬 Heavy flooding caused by extreme rainfall in Geoje, South Gyeongsang Province_GLOBAL": {
+      "country": "South Korea",
+      "state": "South Gyeongsang Province",
+      "city": "Geoje",
+      "village": "Unknown",
+      "disaster": "Flood",
+      "lat": 35.366667,
+      "lon": 128.983333,
+      "isAnalyzed": true
     }
   },
   "globalContext": [
@@ -29134,7 +29234,7 @@
       "village": "Unknown",
       "disaster": "Unknown Disaster",
       "isAnalyzed": false,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "Google News",
         "Yahoo News",
@@ -29214,23 +29314,6 @@
       ]
     },
     {
-      "id": "gdacs-1786729851657-8",
-      "title": "Green earthquake (Magnitude 6M, Depth:10km) in South Sandwich Islands Region 12/",
-      "description": "On 8/12/2026 11:47:12 AM, an earthquake occurred in South Sandwich Islands Region potentially affecting [unknown]. The earthquake had Magnitude 6M, Depth:10km.",
-      "time": "2026-08-12T12:11:12.000Z",
-      "source": "GDACS",
-      "country": "South Sandwich Islands",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Earthquake",
-      "isAnalyzed": true,
-      "lastUpdated": 1786745291613,
-      "sources": [
-        "GDACS"
-      ]
-    },
-    {
       "id": "gdacs-1786729851657-10",
       "title": "Green forest fire notification in Australia",
       "description": "On 12/08/2026, a forest fire started in Australia,  until 14/08/2026.",
@@ -29242,7 +29325,7 @@
       "village": "Unknown",
       "disaster": "Forest Fire",
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "GDACS"
       ]
@@ -29259,7 +29342,7 @@
       "village": "Unknown",
       "disaster": "Forest Fire",
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "GDACS"
       ]
@@ -29276,7 +29359,7 @@
       "village": "Skwentna",
       "disaster": "Earthquake",
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "USGS"
       ]
@@ -29295,7 +29378,7 @@
       "lat": -32.54,
       "lon": 178.69,
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "USGS"
       ]
@@ -29312,7 +29395,7 @@
       "village": "Unknown",
       "disaster": "Earthquake",
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "USGS"
       ]
@@ -29340,7 +29423,7 @@
       "description": "A single day of attacks on Iranian oil refineries released as much sulfur dioxide as a volcanic eruption  Live Science",
       "time": "2026-05-28T07:00:00.000Z",
       "source": "Google News",
-      "lastUpdated": 1786907197538,
+      "lastUpdated": 1786955668175,
       "sources": [
         "Google News",
         "Yahoo News",
@@ -29465,7 +29548,7 @@
       "village": "Unknown",
       "disaster": "Earthquake",
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "Google News",
         "GDACS",
@@ -29499,7 +29582,7 @@
       "village": "Unknown",
       "disaster": "Earthquake",
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "USGS",
         "Google News"
@@ -29578,25 +29661,6 @@
       ]
     },
     {
-      "id": "gnews-1786730103907-0",
-      "title": "Sicily's Cyclone Harry tests Italian mandatory insurance plan - Reuters",
-      "description": "Sicily's Cyclone Harry tests Italian mandatory insurance plan  Reuters",
-      "time": "2026-07-23T07:00:00.000Z",
-      "source": "Google News",
-      "country": "Italy",
-      "state": "Unknown",
-      "city": "Sicily",
-      "village": "Unknown",
-      "disaster": "Cyclone",
-      "lat": 38.147526,
-      "lon": 14.99733,
-      "isAnalyzed": true,
-      "lastUpdated": 1786745291613,
-      "sources": [
-        "Google News"
-      ]
-    },
-    {
       "id": "gnews-1786730344427-2",
       "title": "Record rainfall in Japan leaves at least 8 dead, strands travellers - CBC",
       "description": "Record rainfall in Japan leaves at least 8 dead, strands travellers  CBC",
@@ -29614,63 +29678,6 @@
       "sources": [
         "Telegram (Social)",
         "GDACS",
-        "Google News"
-      ]
-    },
-    {
-      "id": "gnews-1786730509353-1",
-      "title": "Watch: South American volcano eruption sends ash up to 15,000 feet in the air - ",
-      "description": "Watch: South American volcano eruption sends ash up to 15,000 feet in the air  India Today",
-      "time": "2026-02-02T08:00:00.000Z",
-      "source": "Google News",
-      "country": "South America",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Volcano Eruption",
-      "lat": -20,
-      "lon": -60,
-      "isAnalyzed": true,
-      "lastUpdated": 1786742482452,
-      "sources": [
-        "Google News"
-      ]
-    },
-    {
-      "id": "gnews-1786730539396-2",
-      "title": "Wetter 15-Day Forecasts for South America; Be Aware of Ongoing Wet Bias for Fore",
-      "description": "Wetter 15-Day Forecasts for South America; Be Aware of Ongoing Wet Bias for Forecasts  Climate Impact Company",
-      "time": "2026-03-05T08:00:00.000Z",
-      "source": "Google News",
-      "country": "South America",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Wet Bias",
-      "lat": -15.789,
-      "lon": -62.157,
-      "isAnalyzed": true,
-      "lastUpdated": 1786740293814,
-      "sources": [
-        "Google News"
-      ]
-    },
-    {
-      "id": "gnews-1786730539396-4",
-      "title": "Super Typhoon Sinlaku Hammered US Northern Marianas, Guam (RECAP) - The Weather ",
-      "description": "Super Typhoon Sinlaku Hammered US Northern Marianas, Guam (RECAP)  The Weather Channel",
-      "time": "2026-04-15T07:00:00.000Z",
-      "source": "Google News",
-      "country": "US",
-      "state": "Northern Marianas",
-      "city": "Guam",
-      "village": "Unknown",
-      "disaster": "Typhoon",
-      "lat": 13.3771,
-      "lon": 144.3736,
-      "isAnalyzed": true,
-      "lastUpdated": 1786740293814,
-      "sources": [
         "Google News"
       ]
     },
@@ -29694,120 +29701,6 @@
       ]
     },
     {
-      "id": "gdacs-1786736459173-8",
-      "title": "Green notification for tropical cyclone CRISTOBAL-26. Population affected by Cat",
-      "description": "From 12/08/2026 to 13/08/2026, a Tropical Depression (maximum wind speed of 74 km/h) CRISTOBAL-26 was active in Atlantic. The cyclone affects these countries: [unknown] (vulnerability [unknown]). Estimated population affected by category 1 (120 km/h) wind speeds or higher is 0  (0 in tropical storm).",
-      "time": "2026-08-12T15:06:05.000Z",
-      "source": "GDACS",
-      "country": "[unknown]",
-      "state": "[unknown]",
-      "city": "[unknown]",
-      "village": "[unknown]",
-      "disaster": "Tropical Cyclone",
-      "lat": 0,
-      "lon": 0,
-      "isAnalyzed": true,
-      "lastUpdated": 1786745291613,
-      "sources": [
-        "GDACS"
-      ]
-    },
-    {
-      "id": "gdacs-1786736459173-15",
-      "title": "Green forest fire notification in Angola",
-      "description": "On 12/08/2026, a forest fire started in Angola,  until 14/08/2026.",
-      "time": "2026-08-14T19:01:40.000Z",
-      "source": "GDACS",
-      "country": "Angola",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Forest Fire",
-      "lat": -10,
-      "lon": 13,
-      "isAnalyzed": true,
-      "lastUpdated": 1786738771798,
-      "sources": [
-        "GDACS"
-      ]
-    },
-    {
-      "id": "gnews-1786738885833-1",
-      "title": "Well-below Average Atlantic 2026 Hurricane Season Outlook Iran War Hormuz (R7w1j",
-      "description": "Well-below Average Atlantic 2026 Hurricane Season Outlook Iran War Hormuz (R7w1jWLgQx)  Mshale",
-      "time": "2026-07-28T03:11:06.000Z",
-      "source": "Google News",
-      "country": "Iran",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "War",
-      "lat": 32,
-      "lon": 50,
-      "isAnalyzed": true,
-      "lastUpdated": 1786743497769,
-      "sources": [
-        "Google News"
-      ]
-    },
-    {
-      "id": "gnews-1786738885833-4",
-      "title": "The Iran war is producing the sharpest spike in US gas prices since Hurricane Ka",
-      "description": "The Iran war is producing the sharpest spike in US gas prices since Hurricane Katrina  Sherwood News",
-      "time": "2026-03-18T07:00:00.000Z",
-      "source": "Google News",
-      "country": "United States",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Economic Impact (due to Iran war)",
-      "lat": 37.09024,
-      "lon": -95.71289,
-      "isAnalyzed": true,
-      "lastUpdated": 1786743497769,
-      "sources": [
-        "Google News"
-      ]
-    },
-    {
-      "id": "gnews-1786738885833-10",
-      "title": "Iran’s Hurricane Katrina moment - atlanticcouncil.org",
-      "description": "Iran’s Hurricane Katrina moment  atlanticcouncil.org",
-      "time": "2019-03-30T07:00:00.000Z",
-      "source": "Google News",
-      "country": "Iran",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Hurricane",
-      "lat": 32,
-      "lon": 50,
-      "isAnalyzed": true,
-      "lastUpdated": 1786743497769,
-      "sources": [
-        "Google News"
-      ]
-    },
-    {
-      "id": "gnews-1786738885833-12",
-      "title": "Fiery debate in Florida House amid wide support for Israel, Iran sanctions, hurr",
-      "description": "Fiery debate in Florida House amid wide support for Israel, Iran sanctions, hurricane aid  Tallahassee Democrat",
-      "time": "2023-11-07T08:00:00.000Z",
-      "source": "Google News",
-      "country": "United States",
-      "state": "Florida",
-      "city": "Tallahassee",
-      "village": "Unknown",
-      "disaster": "Hurr",
-      "lat": 30.413742,
-      "lon": -84.291877,
-      "isAnalyzed": true,
-      "lastUpdated": 1786743497769,
-      "sources": [
-        "Google News"
-      ]
-    },
-    {
       "id": "gnews-1786738885833-15",
       "title": "Hawaii senators vote unsuccessfully to block U.S. involvement in Iran war - Spec",
       "description": "Hawaii senators vote unsuccessfully to block U.S. involvement in Iran war  Spectrum News",
@@ -29821,25 +29714,6 @@
       "lat": 21.337812,
       "lon": -157.872996,
       "isAnalyzed": true
-    },
-    {
-      "id": "gnews-1786738885833-19",
-      "title": "Today’s News: Trump Signs Iran Deal and Storm Season Begins - U.S. News & World ",
-      "description": "Today’s News: Trump Signs Iran Deal and Storm Season Begins  U.S. News & World Report",
-      "time": "2026-06-18T07:00:00.000Z",
-      "source": "Google News",
-      "country": "United States",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Storm Season Begins",
-      "lat": 37.09024,
-      "lon": -95.71289,
-      "isAnalyzed": true,
-      "lastUpdated": 1786743497769,
-      "sources": [
-        "Google News"
-      ]
     },
     {
       "id": "yahoo-1786738885236-3",
@@ -29862,25 +29736,6 @@
       ]
     },
     {
-      "id": "yahoo-1786738885236-4",
-      "title": "IDF kills Hamas company commander who posed threat to troops, civilians",
-      "description": "IDF kills Hamas company commander who posed threat to troops, civilians",
-      "time": "2026-08-14T19:05:37.000Z",
-      "source": "Yahoo News",
-      "country": "Israel",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Military Conflict",
-      "lat": 31.7681,
-      "lon": 35.2139,
-      "isAnalyzed": true,
-      "lastUpdated": 1786740783990,
-      "sources": [
-        "Yahoo News"
-      ]
-    },
-    {
       "id": "gdacs-1786738887197-6",
       "title": "Green forest fire notification in Namibia",
       "description": "On 13/08/2026, a forest fire started in Namibia,  until 14/08/2026.",
@@ -29900,25 +29755,6 @@
       ]
     },
     {
-      "id": "gdacs-1786738887197-10",
-      "title": "Green notification for tropical cyclone NANGKA-26. Population affected by Catego",
-      "description": "From 12/08/2026 to 14/08/2026, a Tropical Depression (maximum wind speed of 65 km/h) NANGKA-26 was active in NWPacific. The cyclone affects these countries: [unknown] (vulnerability [unknown]). Estimated population affected by category 1 (120 km/h) wind speeds or higher is 0  (0 in tropical storm).",
-      "time": "2026-08-12T13:36:25.000Z",
-      "source": "GDACS",
-      "country": "NWPacific",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Tropical Cyclone",
-      "lat": 15,
-      "lon": 150,
-      "isAnalyzed": true,
-      "lastUpdated": 1786745291613,
-      "sources": [
-        "GDACS"
-      ]
-    },
-    {
       "id": "gnews-1786738875790-0",
       "title": "Etna eruption enters seventh day in phenomenon unseen since the 1970s - Euronews",
       "description": "Etna eruption enters seventh day in phenomenon unseen since the 1970s  Euronews.com",
@@ -29931,42 +29767,8 @@
       "disaster": "Eruption",
       "lat": 37.5122,
       "lon": 15.0451,
-      "isAnalyzed": true
-    },
-    {
-      "id": "gnews-1786738875790-2",
-      "title": "Volcano eruption may have led to the Black Death coming to Europe - New Scientis",
-      "description": "Volcano eruption may have led to the Black Death coming to Europe  New Scientist",
-      "time": "2025-12-04T08:00:00.000Z",
-      "source": "Google News",
-      "country": "Europe",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Volcano Eruption",
-      "lat": 49,
-      "lon": 10,
       "isAnalyzed": true,
-      "lastUpdated": 1786739915026,
-      "sources": [
-        "Google News"
-      ]
-    },
-    {
-      "id": "gnews-1786743813717-10",
-      "title": "USA's Pulisic snaps 5-month goal drought, hopes to silence critics - upi.com",
-      "description": "USA's Pulisic snaps 5-month goal drought, hopes to silence critics  upi.com",
-      "time": "2026-06-01T07:00:00.000Z",
-      "source": "Google News",
-      "country": "USA",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Unknown Disaster",
-      "lat": 37.09024,
-      "lon": -95.71289,
-      "isAnalyzed": true,
-      "lastUpdated": 1786744363112,
+      "lastUpdated": 1786955161724,
       "sources": [
         "Google News"
       ]
@@ -30092,63 +29894,6 @@
       "isAnalyzed": true
     },
     {
-      "id": "yahoo-1786743810979-0",
-      "title": "Mother, daughter missing from Vienna possibly fled to South America",
-      "description": "Mother, daughter missing from Vienna possibly fled to South America",
-      "time": "2026-08-14T20:16:54.000Z",
-      "source": "Yahoo News",
-      "country": "Vienna",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Unknown Disaster",
-      "lat": 48.208167,
-      "lon": 16.373811,
-      "isAnalyzed": true,
-      "lastUpdated": 1786745291613,
-      "sources": [
-        "Yahoo News"
-      ]
-    },
-    {
-      "id": "yahoo-1786743810979-2",
-      "title": "Inside Spain: Exploring Northern Spain's Crafts, Shops & Countryside with Brand ",
-      "description": "Inside Spain: Exploring Northern Spain's Crafts, Shops & Countryside with Brand on the Run",
-      "time": "2026-08-14T19:20:17.000Z",
-      "source": "Yahoo News",
-      "country": "Spain",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Unknown Disaster",
-      "lat": 40.4168,
-      "lon": -3.7037,
-      "isAnalyzed": true,
-      "lastUpdated": 1786745291613,
-      "sources": [
-        "Yahoo News"
-      ]
-    },
-    {
-      "id": "yahoo-1786743810979-3",
-      "title": "AfD election hopeful revels in 'most dangerous man in Germany' label",
-      "description": "AfD election hopeful revels in 'most dangerous man in Germany' label",
-      "time": "2026-08-14T19:18:33.000Z",
-      "source": "Yahoo News",
-      "country": "Germany",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Unknown Disaster",
-      "lat": 52.52,
-      "lon": 13.405,
-      "isAnalyzed": true,
-      "lastUpdated": 1786745291613,
-      "sources": [
-        "Yahoo News"
-      ]
-    },
-    {
       "id": "nasa-1786743854668-14",
       "title": "Wildfire Stallion, Washoe, Nevada",
       "description": "NASA EONET detected Wildfires at 2026-08-10T13:31:00Z",
@@ -30238,7 +29983,7 @@
       "lat": -12,
       "lon": -76,
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "USGS",
         "Google News"
@@ -30278,7 +30023,7 @@
       "lat": 14.08,
       "lon": 0,
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "Telegram (Social)"
       ]
@@ -30540,25 +30285,6 @@
       "lat": 0,
       "lon": 0,
       "isAnalyzed": true
-    },
-    {
-      "id": "gnews-1786744408695-8",
-      "title": "Intense, Widespread Drought Grips South America - NASA Science (.gov)",
-      "description": "Intense, Widespread Drought Grips South America  NASA Science (.gov)",
-      "time": "2024-10-15T07:00:00.000Z",
-      "source": "Google News",
-      "country": "South America",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Drought",
-      "lat": -15.7602,
-      "lon": -62.1173,
-      "isAnalyzed": true,
-      "lastUpdated": 1786744855685,
-      "sources": [
-        "Google News"
-      ]
     },
     {
       "id": "gnews-1786744408695-9",
@@ -30869,7 +30595,7 @@
       "lat": -0.2,
       "lon": -76.5,
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "USGS",
         "Google News",
@@ -30890,7 +30616,7 @@
       "lat": 35.9667,
       "lon": -102.0333,
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "USGS"
       ]
@@ -31010,25 +30736,6 @@
       ]
     },
     {
-      "id": "gnews-1786744901902-0",
-      "title": "Want to fly to Australia with Avios? There’s a flood of award seats on the new B",
-      "description": "Want to fly to Australia with Avios? There’s a flood of award seats on the new British Airways route  The Flight Club",
-      "time": "2026-08-14T07:35:37.000Z",
-      "source": "Google News",
-      "country": "Australia",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Flood",
-      "lat": -25.2744,
-      "lon": 133.723,
-      "isAnalyzed": true,
-      "lastUpdated": 1786745213804,
-      "sources": [
-        "Google News"
-      ]
-    },
-    {
       "id": "gnews-1786744901903-4",
       "title": "Heavy rainfall triggers rescues and flood disruptions in southeast Queensland, A",
       "description": "Heavy rainfall triggers rescues and flood disruptions in southeast Queensland, Australia  The Watchers - Watching the world evolve and transform",
@@ -31043,25 +30750,6 @@
       "lon": 153.016667,
       "isAnalyzed": true,
       "lastUpdated": 1786901887017,
-      "sources": [
-        "Google News"
-      ]
-    },
-    {
-      "id": "gnews-1786744901903-5",
-      "title": "Building dams to protect Lismore from flooding would cost billions. Could nature",
-      "description": "Building dams to protect Lismore from flooding would cost billions. Could nature do it better?  The Conversation",
-      "time": "2026-07-19T07:00:00.000Z",
-      "source": "Google News",
-      "country": "Australia",
-      "state": "New South Wales",
-      "city": "Lismore",
-      "village": "N/A",
-      "disaster": "Flood",
-      "lat": -28.6777,
-      "lon": 153.3224,
-      "isAnalyzed": true,
-      "lastUpdated": 1786745213804,
       "sources": [
         "Google News"
       ]
@@ -31158,25 +30846,6 @@
       "lastUpdated": 1786796036402,
       "sources": [
         "Google News"
-      ]
-    },
-    {
-      "id": "gdacs-1786744902196-12",
-      "title": "Green flood alert in Romania",
-      "description": "On 12/08/2026, a flood started in Romania, lasting until 14/08/2026 (last update). The flood caused 0 deaths and 0 displaced .",
-      "time": "2026-08-14T05:54:37.000Z",
-      "source": "GDACS",
-      "country": "Romania",
-      "state": "Unknown",
-      "city": "Unknown",
-      "village": "Unknown",
-      "disaster": "Flood",
-      "lat": 46.7796,
-      "lon": 23.6237,
-      "isAnalyzed": true,
-      "lastUpdated": 1786745291613,
-      "sources": [
-        "GDACS"
       ]
     },
     {
@@ -31400,7 +31069,7 @@
       "lat": 37.76,
       "lon": -122.1167,
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "USGS",
         "Google News"
@@ -31420,7 +31089,7 @@
       "lat": 31.57,
       "lon": 130.93,
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "USGS"
       ]
@@ -31726,7 +31395,7 @@
       "lat": 37.1476,
       "lon": -3.4817,
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "Telegram (Social)",
         "USGS"
@@ -34408,7 +34077,7 @@
       "lat": 35.6895,
       "lon": 139.6917,
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "GDACS",
         "NewsData"
@@ -35606,7 +35275,7 @@
       "lat": -16.8,
       "lon": 167.2,
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "GDACS"
       ]
@@ -37453,7 +37122,7 @@
       "lat": -5.7239,
       "lon": 104.0211,
       "isAnalyzed": true,
-      "lastUpdated": 1786901887018,
+      "lastUpdated": 1786955161724,
       "sources": [
         "Telegram (Social)"
       ]
@@ -37678,6 +37347,295 @@
       "disaster": "Tropical Cyclone",
       "lat": -23.5345,
       "lon": 146.1921,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gnews-1786955038383-1",
+      "title": "Volcano eruption may have led to the Black Death coming to Europe - New Scientis",
+      "description": "Volcano eruption may have led to the Black Death coming to Europe  New Scientist",
+      "time": "2025-12-04T08:00:00.000Z",
+      "source": "Google News",
+      "country": "Europe",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Volcano Eruption",
+      "lat": 49,
+      "lon": 10,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gnews-1786955038383-4",
+      "title": "How a Volcanic Eruption Helped Unleash the Black Death in Europe in 1347 - Open ",
+      "description": "How a Volcanic Eruption Helped Unleash the Black Death in Europe in 1347  Open Culture",
+      "time": "2026-05-08T07:00:00.000Z",
+      "source": "Google News",
+      "country": "Europe",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Volcanic Eruption",
+      "lat": 50,
+      "lon": 10,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gnews-1786955038383-5",
+      "title": "Iceland’s Chief ‘Lava Cooler’ Is Bracing for the Next Eruption - The New York Ti",
+      "description": "Iceland’s Chief ‘Lava Cooler’ Is Bracing for the Next Eruption  The New York Times",
+      "time": "2026-03-15T07:00:00.000Z",
+      "source": "Google News",
+      "country": "Iceland",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Eruption",
+      "lat": 64.1285,
+      "lon": -21.9339,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gnews-1786955038383-6",
+      "title": "Medieval plague caused by volcano eruption, researchers say - dw.com",
+      "description": "Medieval plague caused by volcano eruption, researchers say  dw.com",
+      "time": "2025-12-07T08:00:00.000Z",
+      "source": "Google News",
+      "country": "Unknown",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Volcano Eruption",
+      "lat": 0,
+      "lon": 0,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gnews-1786955038383-7",
+      "title": "Whoopi Goldberg explains how she ‘got a plane’ out of volcano eruption zone desp",
+      "description": "Whoopi Goldberg explains how she ‘got a plane’ out of volcano eruption zone despite closed airports  Entertainment Weekly",
+      "time": "2026-07-07T07:00:00.000Z",
+      "source": "Google News",
+      "country": "United States",
+      "state": "Hawaii",
+      "city": "Hilo",
+      "village": "Volcano Eruption Zone",
+      "disaster": "Volcano Eruption",
+      "lat": 19.8078,
+      "lon": -155.4631,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gnews-1786955038383-8",
+      "title": "Watch: Glowing ash, smoke fill skies in Italy's Sicily as Mount Etna volcano, Eu",
+      "description": "Watch: Glowing ash, smoke fill skies in Italy's Sicily as Mount Etna volcano, Europe's tallest, erupts | World News  Hindustan Times",
+      "time": "2026-08-09T09:04:19.000Z",
+      "source": "Google News",
+      "country": "Italy",
+      "state": "Sicily",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Volcano Eruption",
+      "lat": 37.7031,
+      "lon": 14.9902,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gnews-1786955038383-9",
+      "title": "Tropical volcano triggered Black Death in Europe: Study - NewsNation",
+      "description": "Tropical volcano triggered Black Death in Europe: Study  NewsNation",
+      "time": "2025-12-06T08:00:00.000Z",
+      "source": "Google News",
+      "country": "Europe",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Tropical volcano eruption",
+      "lat": 49,
+      "lon": 10,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gnews-1786955038383-10",
+      "title": "Watch this rare drone footage of Italy's Mount Etna as red hot lava appears to f",
+      "description": "Watch this rare drone footage of Italy's Mount Etna as red hot lava appears to flow into a crater opening.  facebook.com",
+      "time": "2026-07-08T07:00:00.000Z",
+      "source": "Google News",
+      "country": "Italy",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Lava Flow",
+      "lat": 37.7519,
+      "lon": 14.9611,
+      "isAnalyzed": true,
+      "lastUpdated": 1786955161724,
+      "sources": [
+        "Google News"
+      ]
+    },
+    {
+      "id": "gnews-1786955038383-13",
+      "title": "Mount Etna spews bright orange lava as Europe’s most active volcano erupts again",
+      "description": "Mount Etna spews bright orange lava as Europe’s most active volcano erupts again  The Independent",
+      "time": "2026-07-01T07:00:00.000Z",
+      "source": "Google News",
+      "country": "Italy",
+      "state": "Unknown",
+      "city": "Catania",
+      "village": "Mount Etna",
+      "disaster": "Volcano Eruption",
+      "lat": 37.7656,
+      "lon": 15.0427,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gnews-1786955038383-14",
+      "title": "SO2 from Reykjanes volcano reaches Europe - Copernicus Atmosphere",
+      "description": "SO2 from Reykjanes volcano reaches Europe  Copernicus Atmosphere",
+      "time": "2024-08-27T07:00:00.000Z",
+      "source": "Google News",
+      "country": "Iceland",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Volcano Eruption",
+      "lat": 64.1373,
+      "lon": -21.9343,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gnews-1786955038383-15",
+      "title": "Europe’s most dangerous volcano rumbles, and Italians weigh the risk - The Washi",
+      "description": "Europe’s most dangerous volcano rumbles, and Italians weigh the risk  The Washington Post",
+      "time": "2024-08-24T07:00:00.000Z",
+      "source": "Google News",
+      "country": "Italy",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Volcano Activity",
+      "lat": 42.6383,
+      "lon": 12.3808,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gnews-1786955038383-17",
+      "title": "Stay-home order lifted for residents near La Palma volcano eruption - reuters.co",
+      "description": "Stay-home order lifted for residents near La Palma volcano eruption  reuters.com",
+      "time": "2021-10-03T07:00:00.000Z",
+      "source": "Google News",
+      "country": "Spain",
+      "state": "Unknown",
+      "city": "La Palma",
+      "village": "Unknown",
+      "disaster": "Volcano Eruption",
+      "lat": 28.7733,
+      "lon": -17.8639,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gnews-1786955038383-18",
+      "title": "Long-Dormant Russian Volcano Erupts for the First Time in Centuries (Published 2",
+      "description": "Long-Dormant Russian Volcano Erupts for the First Time in Centuries (Published 2025)  The New York Times",
+      "time": "2025-08-03T07:00:00.000Z",
+      "source": "Google News",
+      "country": "Russia",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Volcano Eruption",
+      "lat": 56.19,
+      "lon": 60.51,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gnews-1786955038383-19",
+      "title": "Volcano guides at Mount Etna strike over new hiking restrictions - euronews.com",
+      "description": "Volcano guides at Mount Etna strike over new hiking restrictions  euronews.com",
+      "time": "2026-01-08T08:00:00.000Z",
+      "source": "Google News",
+      "country": "Italy",
+      "state": "Unknown",
+      "city": "Catania",
+      "village": "Mount Etna",
+      "disaster": "Volcano",
+      "lat": 37.7053,
+      "lon": 15.0412,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gdacs-1786955039951-4",
+      "title": "Green forest fire notification in Brazil",
+      "description": "On 16/08/2026, a forest fire started in Brazil,  until 16/08/2026.",
+      "time": "2026-08-17T03:00:38.000Z",
+      "source": "GDACS",
+      "country": "Brazil",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Forest Fire",
+      "lat": -20,
+      "lon": -48,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gdacs-1786955039951-8",
+      "title": "Green flood alert in Andorra",
+      "description": "On 15/08/2026, a flood started in Andorra, lasting until 16/08/2026 (last update). The flood caused 0 deaths and 0 displaced .",
+      "time": "2026-08-17T06:22:40.000Z",
+      "source": "GDACS",
+      "country": "Andorra",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Flood",
+      "lat": 42.9971,
+      "lon": 1.8915,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gdacs-1786955039951-9",
+      "title": "Green flood alert in South Korea",
+      "description": "On 15/08/2026, a flood started in South Korea, lasting until 17/08/2026 (last update). The flood caused 0 deaths and 0 displaced .",
+      "time": "2026-08-17T07:32:02.000Z",
+      "source": "GDACS",
+      "country": "South Korea",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Flood",
+      "lat": 37.565118,
+      "lon": 126.974674,
+      "isAnalyzed": true
+    },
+    {
+      "id": "gdacs-1786955039951-12",
+      "title": "Green forest fire notification in Botswana",
+      "description": "On 15/08/2026, a forest fire started in Botswana,  until 16/08/2026.",
+      "time": "2026-08-17T03:02:02.000Z",
+      "source": "GDACS",
+      "country": "Botswana",
+      "state": "Unknown",
+      "city": "Unknown",
+      "village": "Unknown",
+      "disaster": "Forest Fire",
+      "lat": -20.6214,
+      "lon": 25.8761,
+      "isAnalyzed": true
+    },
+    {
+      "id": "rsshub-1786955039018-2",
+      "title": "🎬 Heavy flooding caused by extreme rainfall in Geoje, South Gyeongsang Province",
+      "description": "&lt;p&gt;Heavy flooding caused by extreme rainfall in Geoje, South Gyeongsang Province, South Korea &lt;span class=&quot;emoji&quot;&gt;🇰🇷&lt;/span&gt;&lt;/p&gt;&lt;video src=&quot;https://cdn5.telesco.pe/file/73bb0ec80c.mp4?token=BOTI8l0LodU-H2PAUy1vumvS32--UHIm3mcuaHg4e2LPisT0HdCKJRjURujUhIQbB0FJ_-Jn4htMtd8noXPuGXQWSwwBz0Is9Sl4gogQW4aNFuYunAXrA0IpVGCxPFKQT8qTz-OBFN-SAFXeCPT0TYQer2sUx2hkGzbDEBTuZUi_qeirzFu63LRUgxLndbZppbBBLKI3mmn4n9nuWCaiPxc3lJf8oTFh6OfZTwvm07MAQzD_GXhiGQeNk_t8dlLQ4TG-L7PE7N1Fk_WnN7VnQHBpCht7PN-Qkla4yW3Bi9P68unipR2x8Q-4_chQVVafVTM98eDANbksGTXRJqciIQ&quot; controls=&quot;controls&quot; poster=&quot;https://cdn5.telesco.pe/file/sOdSp_LqLUU7QETipGn5-Ykanqq7d4oSVFut7-x5akCSuSEqhgbuKTPQDuBnU4GKrvHTtF8Wt4AxtfuFFko4sEr5ZELtwxFuJ0CzPYHhzsH0HrgKCOpmaNaBxm1_X1EF5FSXp_LwM-kJwn1EATD050jV3HG9ksb0R0pD2MWt792feSO6Gbk3XZcbCBBn9lECqiFaDM9FrifKbIc7ZhaE3x4NaYJbg07dWx1X0-NPcQ_RYPeB3-AkLM0IoIdHI-wThUnJYELawOpRunGcCDjMNmAnP0uDnV7AFOycxc1Y3VuC6NdrxXxciklVKHHcEmDhVuGMMmMzXPT3UxeouYnCvQ&quot; style=&quot;width: 100%&quot;&gt;&lt;/video&gt;",
+      "time": "2026-08-17T01:22:50.000Z",
+      "source": "Telegram (Social)",
+      "country": "South Korea",
+      "state": "South Gyeongsang Province",
+      "city": "Geoje",
+      "village": "Unknown",
+      "disaster": "Flood",
+      "lat": 35.366667,
+      "lon": 128.983333,
       "isAnalyzed": true
     }
   ],

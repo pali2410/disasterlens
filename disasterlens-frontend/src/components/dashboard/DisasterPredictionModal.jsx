@@ -200,9 +200,17 @@ export default function DisasterPredictionModal() {
                         <MapPin className="w-3.5 h-3.5" />
                         <span>TARGET AREA GEO-LOCK</span>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-slate-800 text-cyan-300 border border-cyan-500/30">
-                        {weatherCondition}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        {telemetry.isRaining && (
+                          <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 shadow-[0_0_12px_rgba(6,182,212,0.35)] flex items-center gap-1.5 animate-pulse">
+                            <CloudRain className="w-3.5 h-3.5 text-cyan-300" />
+                            <span>ACTIVE RAIN: {telemetry.currentRainMm || 0.1} mm</span>
+                          </span>
+                        )}
+                        <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-slate-800 text-cyan-300 border border-cyan-500/30 flex items-center gap-1.5">
+                          {weatherCondition}
+                        </span>
+                      </div>
                     </div>
                     <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-white flex items-center gap-2">
                       {p.location?.name}
@@ -245,7 +253,7 @@ export default function DisasterPredictionModal() {
                       <span>Pivot 3D Globe to Target</span>
                     </button>
                     <span className="text-[11px] text-slate-500 font-mono">
-                      Telemetry Synced: {new Date(p.generatedAt).toLocaleTimeString()}
+                      Live Telemetry: {telemetry.observationTime ? `Ground Sync ${telemetry.observationTime}` : new Date(p.generatedAt).toLocaleTimeString()}
                     </span>
                   </div>
                 </div>
@@ -282,12 +290,12 @@ export default function DisasterPredictionModal() {
                       />
                     </svg>
                     
-                    <div className="absolute flex flex-col items-center">
-                      <span className="text-3xl font-black text-white font-mono tracking-tight">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-3xl font-black font-mono text-white tracking-tighter">
                         {score}%
                       </span>
                       <span className="text-[10px] font-bold font-mono tracking-widest uppercase mt-0.5" style={{ color: alertColor }}>
-                        {p.alertLevel}
+                        {p.alertLevel || 'LOW'}
                       </span>
                     </div>
                   </div>
@@ -305,7 +313,9 @@ export default function DisasterPredictionModal() {
                     <Activity className="w-3.5 h-3.5 text-cyan-400" />
                     <span>Real-Time Atmospheric & Sensor Telemetry</span>
                   </h4>
-                  <span className="text-[11px] text-cyan-400/80 font-mono">Live Open-Meteo Satellite Feed</span>
+                  <span className="text-[11px] text-cyan-400/80 font-mono">
+                    {telemetry.radar ? 'Live Ground Stations & Doppler Radar Feed' : 'Live Multi-Source Meteorological Feed'}
+                  </span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -358,12 +368,16 @@ export default function DisasterPredictionModal() {
                   <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
                     <div className="flex items-center gap-1.5 text-slate-400 text-xs font-mono mb-1">
                       <CloudRain className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>7-Day Rain</span>
+                      <span>{telemetry.isRaining ? 'Live Rain' : '7-Day Rain'}</span>
                     </div>
                     <div className="text-lg font-bold text-white font-mono">
-                      {telemetry.rainAccumulation7d != null ? `${telemetry.rainAccumulation7d.toFixed(1)} mm` : '--'}
+                      {telemetry.isRaining 
+                        ? `${telemetry.currentRainMm || 0.1} mm` 
+                        : (telemetry.rainAccumulation7d != null ? `${telemetry.rainAccumulation7d.toFixed(1)} mm` : '--')}
                     </div>
-                    <span className="text-[10px] text-slate-500 font-mono">Cumulative</span>
+                    <span className="text-[10px] text-slate-500 font-mono">
+                      {telemetry.isRaining ? 'Active Precipitation' : 'Cumulative'}
+                    </span>
                   </div>
 
                   <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800">

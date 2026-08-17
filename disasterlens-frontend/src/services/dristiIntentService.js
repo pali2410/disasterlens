@@ -546,15 +546,17 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
         const score = pred.overallRiskScore || 0
         const top = pred.primaryThreat?.name || 'Seasonal hazard vector'
         const alert = pred.alertLabel || 'Normal Baseline'
+        const weatherCond = pred.weatherCondition || 'Observed conditions'
         const temp = pred.liveTelemetry?.temperature != null ? `${pred.liveTelemetry.temperature}°C` : ''
-        const wind = pred.liveTelemetry?.maxGusts != null ? `${pred.liveTelemetry.maxGusts} km/h peak winds` : ''
-        const rain = pred.liveTelemetry?.sevenDayRain != null ? `${pred.liveTelemetry.sevenDayRain} mm 7-day rain` : ''
+        const wind = pred.liveTelemetry?.windGusts != null ? `${pred.liveTelemetry.windGusts} km/h peak winds` : ''
+        const isRaining = pred.liveTelemetry?.isRaining
+        const currentRain = pred.liveTelemetry?.currentRainMm != null ? `${pred.liveTelemetry.currentRainMm} mm active rain` : ''
 
         let precautions = "Maintain situational readiness, inspect drainage pathways, and follow civil defense updates."
         const tLower = top.toLowerCase()
         if (tLower.includes('cyclone') || tLower.includes('storm') || tLower.includes('wind')) {
           precautions = "Secure loose lightweight fixtures, anchor rooftop items, and clear stormwater drains."
-        } else if (tLower.includes('flood') || tLower.includes('rain')) {
+        } else if (tLower.includes('flood') || tLower.includes('rain') || tLower.includes('precipitation')) {
           precautions = "Avoid low-lying areas, monitor water runoff channels, and safeguard emergency rations."
         } else if (tLower.includes('heat') || tLower.includes('fire')) {
           precautions = "Stay hydrated, minimize direct midday sun exposure, and adhere to local fire bans."
@@ -563,9 +565,9 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
         }
 
         if (lang === 'hi') {
-          return `${pred.location.name} के लिए AI डिजास्टर रिस्क स्कोर ${score}% [${alert}] है। मुख्य खतरा ${top} है। ${temp ? `तापमान ${temp} और ${wind} है। ` : ''}सुरक्षा सावधानियां: ${precautions}`
+          return `${pred.location.name} के लिए लाइव मौसम स्थिति: ${weatherCond}। AI डिजास्टर रिस्क स्कोर ${score}% [${alert}] है। मुख्य खतरा ${top} है। ${isRaining ? `वर्तमान में वर्षा दर्ज की गई है। ` : ''}${temp ? `तापमान ${temp} और ${wind} है। ` : ''}सुरक्षा सावधानियां: ${precautions}`
         }
-        return `AI Risk Forecast for ${pred.location.name}: Composite hazard risk score is ${score} percent [${alert}]. Primary threat vector is ${top}. ${temp ? `Ambient telemetry indicates ${temp} with ${wind}. ` : ''}Recommended Precautions: ${precautions}`
+        return `AI Risk Forecast for ${pred.location.name}: Live observed weather is ${weatherCond}. Composite hazard risk score is ${score} percent [${alert}]. Primary threat vector is ${top}. ${isRaining ? `Active ground precipitation detected (${currentRain}). ` : ''}${temp ? `Telemetry: ${temp} with ${wind}. ` : ''}Recommended Precautions: ${precautions}`
       }
 
       return `Analyzing real-time satellite telemetry and flood models for ${loc}. Opening prediction panel.`
