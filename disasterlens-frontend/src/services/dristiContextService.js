@@ -20,20 +20,69 @@ export async function fetchWeatherForLocation(lat, lon) {
 }
 
 /**
- * Attempt to geocode a location name to coordinates using the backend
+ * Attempt to geocode a location name to coordinates using the backend with Open-Meteo & Nominatim fallbacks
  */
 export async function geocodeLocationName(name) {
+  if (!name) return null
+  const clean = name.trim()
+
+  // 1. Try local backend search-locations proxy
   try {
-    const res = await fetch(`${BACKEND}/api/search-locations?q=${encodeURIComponent(name)}`)
-    if (!res.ok) return null
-    const results = await res.json()
-    if (results && results.length > 0) {
-      const r = results[0]
-      return { lat: r.lat, lon: r.lon, name: r.name, country: r.country }
+    const res = await fetch(`${BACKEND}/api/search-locations?q=${encodeURIComponent(clean)}`, {
+      signal: AbortSignal.timeout(4000)
+    })
+    if (res.ok) {
+      const results = await res.json()
+      if (results && results.length > 0 && results[0].lat != null && results[0].lon != null) {
+        const r = results[0]
+        return { lat: parseFloat(r.lat), lon: parseFloat(r.lon), name: r.name, country: r.country }
+      }
     }
   } catch {}
+
+  // 2. Direct Open-Meteo geocoding API (same engine used by predictive model)
+  try {
+    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(clean)}&count=1&language=en&format=json`, {
+      signal: AbortSignal.timeout(4000)
+    })
+    if (res.ok) {
+      const data = await res.json()
+      if (data.results && data.results.length > 0) {
+        const r = data.results[0]
+        return {
+          lat: r.latitude,
+          lon: r.longitude,
+          name: r.name,
+          country: r.country || '',
+          state: r.admin1 || ''
+        }
+      }
+    }
+  } catch {}
+
+  // 3. Direct OpenStreetMap Nominatim fallback
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(clean)}&format=json&limit=1`, {
+      signal: AbortSignal.timeout(4000)
+    })
+    if (res.ok) {
+      const data = await res.json()
+      if (data && data.length > 0) {
+        const r = data[0]
+        return {
+          lat: parseFloat(r.lat),
+          lon: parseFloat(r.lon),
+          name: r.display_name?.split(',')[0] || clean,
+          country: ''
+        }
+      }
+    }
+  } catch {}
+
   return null
 }
+
+import { jessicaLearningService } from './dristiLearningService'
 
 /**
  * Build the full voice context object to inject into /api/dristi-chat
@@ -71,6 +120,7 @@ export function buildVoiceContext() {
     } : null,
     currentWeather,
     userLocation: liveLocation,
+    learnedUserContext: jessicaLearningService.getLearnedContextSummary(),
     dashboardState: {
       activeFilter: filters?.searchText || null,
       totalEvents: events?.length || 0,

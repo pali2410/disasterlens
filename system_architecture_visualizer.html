@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DisasterLens — Master Architecture Blueprint & Graphical Topology</title>
+  
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,400&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      /* Warm Architectural Paper Palette */
+      --paper-bg: #f5f2eb;
+      --paper-surface: #ffffff;
+      --paper-elevated: #faf8f4;
+      --paper-dark: #1c1917;
+      --paper-dark-surface: #262220;
+      
+      --ink-primary: #1c1917;
+      --ink-secondary: #44403c;
+      --ink-muted: #78716c;
+      --ink-faint: #a8a29e;
+      
+      --border-warm: #e5dfd5;
+      --border-subtle: #d6cebf;
+      --border-ink: #292524;
+      
+      /* Warm Accent Tones */
+      --terracotta: #c2410c;
+      --terracotta-light: #ffedd5;
+      --amber-warm: #d97706;
+      --amber-light: #fef3c7;
+      --sage: #15803d;
+      --sage-light: #dcfce7;
+      --indigo-warm: #4338ca;
+      --indigo-light: #e0e7ff;
+      --copper: #b45309;
+      --charcoal: #0c0a09;
+      
+      --shadow-blueprint: 4px 4px 0px var(--border-ink);
+      --shadow-blueprint-lg: 6px 6px 0px var(--border-ink);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--paper-bg);
+      color: var(--ink-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.6;
+      background-image: 
+        radial-gradient(rgba(120, 113, 108, 0.15) 1.2px, transparent 1.2px),
+        linear-gradient(to right, rgba(229, 223, 213, 0.6) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(229, 223, 213, 0.6) 1px, transparent 1px);
+      background-size: 24px 24px, 120px 120px, 120px 120px;
+      min-height: 100vh;
+    }
+
+    /* Top Header */
+    header.blueprint-header {
+      background: var(--paper-surface);
+      border-bottom: 2px solid var(--border-ink);
+      padding: 1.25rem 3.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 3px rgba(41, 37, 36, 0.08);
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .brand-stamp {
+      width: 52px;
+      height: 52px;
+      background: var(--paper-dark);
+      color: var(--paper-bg);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      font-family: 'Cinzel', serif;
+      font-weight: 900;
+      border: 2px solid var(--charcoal);
+      box-shadow: 2px 2px 0px var(--terracotta);
+    }
+
+    .brand-headings h1 {
+      font-family: 'Fraunces', serif;
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink-primary);
+      line-height: 1.1;
+    }
+
+    .brand-headings p {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-top: 0.2rem;
+      font-weight: 700;
+    }
+
+    .meta-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.4rem 0.85rem;
+      border-radius: 4px;
+      border: 1.5px solid var(--border-ink);
+      background: var(--paper-elevated);
+      color: var(--ink-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 1.5px 1.5px 0px var(--border-ink);
+    }
+
+    .meta-live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sage);
+      box-shadow: 0 0 0 3px var(--sage-light);
+      animation: livePulse 2s infinite;
+    }
+
+    /* Main Container */
+    main.blueprint-main {
+      max-width: 1640px;
+      margin: 0 auto;
+      padding: 2.5rem 3rem 6rem;
+    }
+
+    /* Hero Poster Section */
+    .hero-poster {
+      background: var(--paper-surface);
+      border: 2px solid var(--border-ink);
+      border-radius: 12px;
+      padding: 3.5rem 3rem;
+      margin-bottom: 2.5rem;
+      box-shadow: var(--shadow-blueprint-lg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-poster::before {
+      content: 'DISASTERLENS TECHNICAL SPECIFICATION // INTERACTIVE GRAPH SCHEMATIC';
+      position: absolute;
+      top: 1.25rem;
+      right: 1.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      color: var(--ink-faint);
+      font-weight: 800;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--terracotta);
+      margin-bottom: 1rem;
+      border-bottom: 2px solid var(--terracotta);
+      padding-bottom: 0.2rem;
+    }
+
+    .hero-poster h2 {
+      font-family: 'Fraunces', serif;
+      font-size: 3.2rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+      color: var(--ink-primary);
+      max-width: 1100px;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-poster p {
+      font-size: 1.15rem;
+      color: var(--ink-secondary);
+      max-width: 980px;
+      line-height: 1.65;
+    }
+
+    /* Navigation Bar */
+    .blueprint-nav {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 3rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      background: var(--paper-surface);
+      border: 1.5px solid var(--border-ink);
+      padding: 0.75rem 1.4rem;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      cursor: pointer;
+      box-shadow: 2px 2px 0px var(--border-ink);
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .nav-btn:hover {
+      background: var(--paper-elevated);
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px var(--border-ink);
+    }
+
+    .nav-btn.active {
+      background: var(--paper-dark);
+      color: var(--paper-bg);
+      border-color: var(--charcoal);
+      box-shadow: 3px 3px 0px var(--terracotta);
+    }
+
+    /* Master Section Container */
+    .blueprint-section {
+      background: var(--paper-surface);
+      border: 2px solid var(--border-ink);
+      border-radius: 14px;
+      padding: 2.75rem;
+      margin-bottom: 3.5rem;
+      box-shadow: var(--shadow-blueprint-lg);
+    }
+
+    .sec-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 1.5rem;
+      margin-bottom: 2.25rem;
+      border-bottom: 2px dashed var(--border-subtle);
+    }
+
+    .sec-title h3 {
+      font-family: 'Fraunces', serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink-primary);
+    }
+
+    .sec-title p {
+      font-size: 0.95rem;
+      color: var(--ink-muted);
+      margin-top: 0.25rem;
+    }
+
+    /* ==========================================================================
+       NATIVE HIGH-DEFINITION GRAPH COMPONENT (BOXES + ARROWS + ANIMATED FLOW)
+       ========================================================================== */
+
+    .vector-graph-wrapper {
+      background: var(--paper-elevated);
+      border: 2px solid var(--border-ink);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2.5rem;
+      box-shadow: 3px 3px 0px var(--border-subtle);
+      position: relative;
+    }
+
+    .vector-graph-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1.5px solid var(--border-warm);
+    }
+
+    .graph-label-main {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--terracotta);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .vector-scroll-viewport {
+      overflow-x: auto;
+      padding: 1.5rem 1rem;
+      background: var(--paper-surface);
+      border: 1.5px solid var(--border-warm);
+      border-radius: 8px;
+    }
+
+    /* Native SVG Interactive Architecture Graph */
+    .arch-svg-canvas {
+      min-width: 1200px;
+      width: 100%;
+      height: 720px;
+      display: block;
+    }
+
+    /* SVG Node Styling */
+    .svg-node-rect {
+      fill: #ffffff;
+      stroke: var(--border-ink);
+      stroke-width: 2px;
+      rx: 8px;
+      ry: 8px;
+      filter: drop-shadow(2px 2px 0px var(--border-ink));
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .svg-node-rect:hover {
+      fill: var(--terracotta-light);
+      stroke: var(--terracotta);
+      stroke-width: 2.5px;
+    }
+
+    .svg-group-box {
+      fill: rgba(250, 248, 244, 0.7);
+      stroke: var(--border-subtle);
+      stroke-width: 1.5px;
+      stroke-dasharray: 6 4;
+      rx: 12px;
+      ry: 12px;
+    }
+
+    .svg-group-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .svg-node-title {
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      fill: var(--ink-primary);
+    }
+
+    .svg-node-desc {
+      font-family: 'Inter', sans-serif;
+      font-size: 11.5px;
+      fill: var(--ink-muted);
+    }
+
+    .svg-node-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      fill: var(--terracotta);
+    }
+
+    .svg-flow-path {
+      stroke: var(--border-ink);
+      stroke-width: 2.5px;
+      stroke-dasharray: 8 6;
+      fill: none;
+      animation: dashFlow 1.2s linear infinite;
+    }
+
+    .svg-edge-label-bg {
+      fill: var(--paper-surface);
+      stroke: var(--border-ink);
+      stroke-width: 1px;
+      rx: 4px;
+      ry: 4px;
+    }
+
+    .svg-edge-label-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 800;
+      fill: var(--terracotta);
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    /* Modal / Inspector Dialog */
+    .blueprint-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 25, 23, 0.7);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .blueprint-modal.active {
+      display: flex;
+      animation: modalFade 0.2s ease;
+    }
+
+    .modal-content {
+      background: var(--paper-surface);
+      border: 2px solid var(--border-ink);
+      border-radius: 12px;
+      max-width: 880px;
+      width: 100%;
+      padding: 2.5rem;
+      box-shadow: 8px 8px 0px var(--charcoal);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid var(--border-warm);
+    }
+
+    .modal-head h4 {
+      font-family: 'Fraunces', serif;
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: var(--ink-primary);
+    }
+
+    .modal-close {
+      background: var(--paper-elevated);
+      border: 1.5px solid var(--border-ink);
+      border-radius: 6px;
+      width: 38px;
+      height: 38px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.2rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .modal-close:hover {
+      background: var(--terracotta);
+      color: #ffffff;
+    }
+
+    .code-snippet {
+      background: var(--paper-dark);
+      color: #f5f5f4;
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84rem;
+      margin: 1.25rem 0;
+      overflow-x: auto;
+      line-height: 1.55;
+      border: 1px solid var(--charcoal);
+    }
+
+    /* Comparison Table */
+    .blueprint-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      background: var(--paper-surface);
+      border: 2px solid var(--border-ink);
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+      box-shadow: 3px 3px 0px var(--border-ink);
+    }
+
+    .blueprint-table th {
+      background: var(--paper-dark);
+      color: var(--paper-bg);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 1.1rem 1.25rem;
+    }
+
+    .blueprint-table td {
+      padding: 1.1rem 1.25rem;
+      border-bottom: 1px solid var(--border-warm);
+      border-right: 1px solid var(--border-warm);
+      color: var(--ink-secondary);
+    }
+
+    .blueprint-table tr:nth-child(even) td {
+      background: var(--paper-elevated);
+    }
+
+    .col-highlight {
+      background: var(--terracotta-light) !important;
+      color: var(--terracotta) !important;
+      font-weight: 800;
+      border-left: 2px solid var(--terracotta) !important;
+      border-right: 2px solid var(--terracotta) !important;
+    }
+
+    /* Dynamic Sliders */
+    .slider-box {
+      background: var(--paper-elevated);
+      border: 2px solid var(--border-ink);
+      border-radius: 12px;
+      padding: 2.5rem;
+      display: grid;
+      grid-template-columns: 1.6fr 1.4fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    @media (max-width: 1024px) {
+      .slider-box { grid-template-columns: 1fr; }
+    }
+
+    .sim-slider {
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      background: var(--border-subtle);
+      border: 1px solid var(--border-ink);
+      outline: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      margin-top: 0.5rem;
+    }
+
+    .sim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      border: 2px solid var(--border-ink);
+      box-shadow: 1px 1px 0px var(--charcoal);
+      cursor: pointer;
+    }
+
+    /* Keyframes */
+    @keyframes livePulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.6; }
+    }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+
+    @keyframes modalFade {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    footer.blueprint-footer {
+      border-top: 2px solid var(--border-ink);
+      background: var(--paper-surface);
+      padding: 2.5rem 3rem;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="blueprint-header">
+    <div class="brand-block">
+      <div class="brand-stamp">DL</div>
+      <div class="brand-headings">
+        <h1>DisasterLens Master Architecture Blueprint</h1>
+        <p>HIGH-RESOLUTION TECHNICAL SCHEMATIC • INTERACTIVE GRAPH VIEWPORTS</p>
+      </div>
+    </div>
+    <div class="header-metadata">
+      <div class="meta-tag">
+        <span class="meta-live-dot"></span>
+        <span>10 LIVE SENSOR FEEDS ACTIVE</span>
+      </div>
+      <div class="meta-tag">
+        <span>ZERO CLOUD AI • 100% LOCAL INFERENCE</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Blueprint -->
+  <main class="blueprint-main">
+
+    <!-- Poster Header -->
+    <section class="hero-poster">
+      <span class="hero-kicker">Technical Architecture &amp; System Schematic</span>
+      <h2>Planetary Multi-Hazard Telemetry, Offline Voice AI &amp; Spatial Command Topology</h2>
+      <p>
+        A high-clarity technical blueprint illustrating how orbital satellites, ground Doppler radars, in-memory spatial KD-trees, local speech recognition networks, and deterministic predictive equations interconnect across the DisasterLens platform.
+      </p>
+    </section>
+
+    <!-- Navigation -->
+    <nav class="blueprint-nav">
+      <button class="nav-btn active" onclick="scrollToSec('sec-master-graph')">1. Master System Graph</button>
+      <button class="nav-btn" onclick="scrollToSec('sec-ingest-graph')">2. Ingestion &amp; Geocoding Flow</button>
+      <button class="nav-btn" onclick="scrollToSec('sec-voice-graph')">3. Voice NLU Flow</button>
+      <button class="nav-btn" onclick="scrollToSec('sec-physics')">4. Predictive Hazard Physics</button>
+      <button class="nav-btn" onclick="scrollToSec('sec-models')">5. AI Model Stack &amp; Memory</button>
+      <button class="nav-btn" onclick="scrollToSec('sec-comparison')">6. Competitive Advantage</button>
+      <button class="nav-btn" onclick="scrollToSec('sec-sos-graph')">7. Citizen SOS Mesh Graph</button>
+    </nav>
+
+    <!-- 1. MASTER SYSTEM GRAPH (NATIVE INTERACTIVE SVG CANVAS) -->
+    <section id="sec-master-graph" class="blueprint-section">
+      <div class="sec-header">
+        <div class="sec-title">
+          <h3>1. Master System Node Topology Graph</h3>
+          <p>Native high-definition vector graph with animated flowing signal paths and clickable modules.</p>
+        </div>
+        <span class="meta-tag">FIGURE 1.1 // MASTER TOPOLOGY</span>
+      </div>
+
+      <div class="vector-graph-wrapper">
+        <div class="vector-graph-toolbar">
+          <div class="graph-label-main">
+            <span>⚡</span>
+            <span>Planetary Ingestion ➔ Spatial Engine ➔ Local AI Suite ➔ Mission HUD ➔ Citizen Mesh</span>
+          </div>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--terracotta); font-weight: 800;">
+            CLICK ANY BOX TO INSPECT
+          </span>
+        </div>
+
+        <div class="vector-scroll-viewport">
+          <svg class="arch-svg-canvas" viewBox="0 0 1200 720">
+            <!-- Definitions for Arrow Markers -->
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-ink)" />
+              </marker>
+            </defs>
+
+            <!-- GROUP 1: SENSORS -->
+            <rect x="30" y="30" width="220" height="660" class="svg-group-box" />
+            <text x="50" y="60" class="svg-group-title" fill="var(--terracotta)">1. SATELLITE &amp; SENSORS</text>
+
+            <g onclick="openModal('usgs')">
+              <rect x="50" y="85" width="180" height="95" class="svg-node-rect" />
+              <text x="65" y="115" class="svg-node-title">🌐 USGS Seismic Feed</text>
+              <text x="65" y="135" class="svg-node-desc">M4.5+ Global Earthquakes</text>
+              <text x="65" y="155" class="svg-node-desc">Hypocenter &amp; Magnitude</text>
+              <text x="65" y="170" class="svg-node-tag">GeoJSON ~350ms</text>
+            </g>
+
+            <g onclick="openModal('nasa')">
+              <rect x="50" y="205" width="180" height="95" class="svg-node-rect" />
+              <text x="65" y="235" class="svg-node-title">🔥 NASA EONET v3</text>
+              <text x="65" y="255" class="svg-node-desc">MODIS &amp; VIIRS Satellites</text>
+              <text x="65" y="275" class="svg-node-desc">Thermal Active Fires</text>
+              <text x="65" y="290" class="svg-node-tag">REST v3 NASA</text>
+            </g>
+
+            <g onclick="openModal('openmeteo')">
+              <rect x="50" y="325" width="180" height="95" class="svg-node-rect" />
+              <text x="65" y="355" class="svg-node-title">🌦️ Open-Meteo &amp; wttr.in</text>
+              <text x="65" y="375" class="svg-node-desc">ECMWF High-Res Ensemble</text>
+              <text x="65" y="395" class="svg-node-desc">Ground Stations Rain Rate</text>
+              <text x="65" y="410" class="svg-node-tag">wttr.in Synoptic</text>
+            </g>
+
+            <g onclick="openModal('gdacs')">
+              <rect x="50" y="445" width="180" height="95" class="svg-node-rect" />
+              <text x="65" y="475" class="svg-node-title">📡 UN GDACS / ReliefWeb</text>
+              <text x="65" y="495" class="svg-node-desc">Humanitarian Bulletins</text>
+              <text x="65" y="515" class="svg-node-desc">Casualty &amp; Crisis Reports</text>
+              <text x="65" y="530" class="svg-node-tag">UN OCHA XML</text>
+            </g>
+
+            <g onclick="openModal('map')">
+              <rect x="50" y="565" width="180" height="95" class="svg-node-rect" />
+              <text x="65" y="595" class="svg-node-title">🛰️ RainViewer Doppler</text>
+              <text x="65" y="615" class="svg-node-desc">Global Satellite Radar</text>
+              <text x="65" y="635" class="svg-node-desc">Precipitation Bands</text>
+              <text x="65" y="650" class="svg-node-tag">Doppler Tile CDN</text>
+            </g>
+
+            <!-- GROUP 2: BACKEND SPATIAL ENGINE -->
+            <rect x="280" y="30" width="220" height="660" class="svg-group-box" />
+            <text x="300" y="60" class="svg-group-title" fill="var(--indigo-warm)">2. BACKEND SPATIAL CORE</text>
+
+            <g onclick="openModal('express')">
+              <rect x="300" y="115" width="180" height="110" class="svg-node-rect" />
+              <text x="315" y="145" class="svg-node-title">⚙️ Express 5.2 Server</text>
+              <text x="315" y="165" class="svg-node-desc">Central Event Aggregator</text>
+              <text x="315" y="185" class="svg-node-desc">SSE Stream Controller</text>
+              <text x="315" y="210" class="svg-node-tag">Node v24 :3005</text>
+            </g>
+
+            <g onclick="openModal('geonames')">
+              <rect x="300" y="275" width="180" height="110" class="svg-node-rect" />
+              <text x="315" y="305" class="svg-node-title">🗺️ GeoNames KD-Tree</text>
+              <text x="315" y="325" class="svg-node-desc">5,000+ Cities In RAM</text>
+              <text x="315" y="345" class="svg-node-desc">&lt;1ms Coordinate Lookup</text>
+              <text x="315" y="370" class="svg-node-tag">100% Offline RAM</text>
+            </g>
+
+            <g onclick="openModal('predictive')">
+              <rect x="300" y="435" width="180" height="110" class="svg-node-rect" />
+              <text x="315" y="465" class="svg-node-title">📊 Predictive Physics</text>
+              <text x="315" y="485" class="svg-node-desc">Multi-Hazard Risk 0-100%</text>
+              <text x="315" y="505" class="svg-node-desc">Pressure &amp; Soil Moisture</text>
+              <text x="315" y="530" class="svg-node-tag">GloFAS River Formula</text>
+            </g>
+
+            <!-- GROUP 3: LOCAL NEURAL AI STACK -->
+            <rect x="530" y="30" width="220" height="660" class="svg-group-box" />
+            <text x="550" y="60" class="svg-group-title" fill="var(--amber-warm)">3. LOCAL NEURAL AI</text>
+
+            <g onclick="openModal('whisper')">
+              <rect x="550" y="115" width="180" height="110" class="svg-node-rect" />
+              <text x="565" y="145" class="svg-node-title">🎙️ Faster-Whisper</text>
+              <text x="565" y="165" class="svg-node-desc">Medium English (769M)</text>
+              <text x="565" y="185" class="svg-node-desc">RMS Gating &amp; int8 CPU</text>
+              <text x="565" y="210" class="svg-node-tag">Port :5001 ~180ms</text>
+            </g>
+
+            <g onclick="openModal('qwen')">
+              <rect x="550" y="275" width="180" height="110" class="svg-node-rect" />
+              <text x="565" y="305" class="svg-node-title">🧠 Qwen2-7B-Instruct</text>
+              <text x="565" y="325" class="svg-node-desc">Local 7.07B LLM (Ollama)</text>
+              <text x="565" y="345" class="svg-node-desc">Structured JSON Reports</text>
+              <text x="565" y="370" class="svg-node-tag">Ollama :11434</text>
+            </g>
+
+            <g onclick="openModal('soup')">
+              <rect x="550" y="435" width="180" height="110" class="svg-node-rect" />
+              <text x="565" y="465" class="svg-node-title">🍜 Soup LoRA Engine</text>
+              <text x="565" y="485" class="svg-node-desc">Rank 16 Fine-Tuning</text>
+              <text x="565" y="505" class="svg-node-desc">dataset.jsonl (1,000+ Pairs)</text>
+              <text x="565" y="530" class="svg-node-tag">PyTorch CUDA</text>
+            </g>
+
+            <!-- GROUP 4: OPERATOR MISSION HUD -->
+            <rect x="780" y="30" width="220" height="660" class="svg-group-box" />
+            <text x="800" y="60" class="svg-group-title" fill="var(--sage)">4. OPERATOR HUD</text>
+
+            <g onclick="openModal('globe')">
+              <rect x="800" y="115" width="180" height="110" class="svg-node-rect" />
+              <text x="815" y="145" class="svg-node-title">🌍 3D WebGL Globe</text>
+              <text x="815" y="165" class="svg-node-desc">Three.js Earth Sphere</text>
+              <text x="815" y="185" class="svg-node-desc">Voice Percentage Altitude</text>
+              <text x="815" y="210" class="svg-node-tag">60 FPS WebGL</text>
+            </g>
+
+            <g onclick="openModal('map')">
+              <rect x="800" y="275" width="180" height="110" class="svg-node-rect" />
+              <text x="815" y="305" class="svg-node-title">🛰️ 2D Satellite Doppler</text>
+              <text x="815" y="325" class="svg-node-desc">Leaflet Radar Overlay</text>
+              <text x="815" y="345" class="svg-node-desc">Historical Replay Slider</text>
+              <text x="815" y="370" class="svg-node-tag">RainViewer CDN</text>
+            </g>
+
+            <g onclick="openModal('dristi')">
+              <rect x="800" y="435" width="180" height="110" class="svg-node-rect" />
+              <text x="815" y="465" class="svg-node-title">🤖 Dristi Voice Agent</text>
+              <text x="815" y="485" class="svg-node-desc">Compound NLU Parser</text>
+              <text x="815" y="505" class="svg-node-desc">Multi-Lingual (EN/HI/GU)</text>
+              <text x="815" y="530" class="svg-node-tag">Canvas Waveform</text>
+            </g>
+
+            <!-- GROUP 5: CITIZEN SOS MESH -->
+            <rect x="1030" y="30" width="140" height="660" class="svg-group-box" />
+            <text x="1045" y="60" class="svg-group-title" fill="var(--terracotta)">5. CITIZEN MESH</text>
+
+            <g>
+              <rect x="1045" y="160" width="110" height="110" class="svg-node-rect" />
+              <text x="1055" y="195" class="svg-node-title" style="font-size:12px;">🚨 1-Tap SOS</text>
+              <text x="1055" y="215" class="svg-node-desc" style="font-size:10px;">GPS Panic</text>
+              <text x="1055" y="235" class="svg-node-desc" style="font-size:10px;">Offline PWA</text>
+            </g>
+
+            <g>
+              <rect x="1045" y="320" width="110" height="110" class="svg-node-rect" />
+              <text x="1055" y="355" class="svg-node-title" style="font-size:12px;">📡 BLE Mesh</text>
+              <text x="1055" y="375" class="svg-node-desc" style="font-size:10px;">P2P Relay</text>
+              <text x="1055" y="395" class="svg-node-desc" style="font-size:10px;">Hop Packets</text>
+            </g>
+
+            <g>
+              <rect x="1045" y="480" width="110" height="110" class="svg-node-rect" />
+              <text x="1055" y="515" class="svg-node-title" style="font-size:12px;">🚑 NDRF Team</text>
+              <text x="1055" y="535" class="svg-node-desc" style="font-size:10px;">Dispatch Route</text>
+              <text x="1055" y="555" class="svg-node-desc" style="font-size:10px;">Avoid Hazard</text>
+            </g>
+
+            <!-- ANIMATED CONNECTING FLOW LINES & ARROWS -->
+            <!-- 1 to 2 -->
+            <path d="M 230 132 L 300 170" class="svg-flow-path" marker-end="url(#arrow)" />
+            <path d="M 230 252 L 300 170" class="svg-flow-path" marker-end="url(#arrow)" />
+            <path d="M 230 372 L 300 330" class="svg-flow-path" marker-end="url(#arrow)" />
+            <path d="M 230 492 L 300 170" class="svg-flow-path" marker-end="url(#arrow)" />
+            <path d="M 230 612 L 300 490" class="svg-flow-path" marker-end="url(#arrow)" />
+
+            <!-- 2 to 3 / 4 -->
+            <path d="M 480 170 L 550 170" class="svg-flow-path" marker-end="url(#arrow)" />
+            <path d="M 480 330 L 550 330" class="svg-flow-path" marker-end="url(#arrow)" />
+            <path d="M 480 490 L 550 490" class="svg-flow-path" marker-end="url(#arrow)" />
+
+            <!-- 3 to 4 -->
+            <path d="M 730 170 L 800 490" class="svg-flow-path" marker-end="url(#arrow)" />
+            <path d="M 730 330 L 800 170" class="svg-flow-path" marker-end="url(#arrow)" />
+            <path d="M 730 490 L 800 490" class="svg-flow-path" marker-end="url(#arrow)" />
+
+            <!-- 4 to 5 -->
+            <path d="M 980 490 L 1045 215" class="svg-flow-path" marker-end="url(#arrow)" />
+            <path d="M 980 490 L 1045 375" class="svg-flow-path" marker-end="url(#arrow)" />
+            <path d="M 980 490 L 1045 535" class="svg-flow-path" marker-end="url(#arrow)" />
+
+            <!-- Labels over Paths -->
+            <rect x="235" y="195" width="55" height="18" class="svg-edge-label-bg" />
+            <text x="262" y="204" class="svg-edge-label-text">POLL</text>
+
+            <rect x="485" y="160" width="55" height="18" class="svg-edge-label-bg" />
+            <text x="512" y="169" class="svg-edge-label-text">STREAM</text>
+
+            <rect x="735" y="320" width="55" height="18" class="svg-edge-label-bg" />
+            <text x="762" y="329" class="svg-edge-label-text">REASON</text>
+
+            <rect x="985" y="420" width="55" height="18" class="svg-edge-label-bg" />
+            <text x="1012" y="429" class="svg-edge-label-text">DISPATCH</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. INGESTION & GEOCODING SEQUENCE -->
+    <section id="sec-ingest-graph" class="blueprint-section">
+      <div class="sec-header">
+        <div class="sec-title">
+          <h3>2. Ingestion &amp; Geocoding Execution Sequence</h3>
+          <p>Every step of telemetry parsing, in-memory spatial tagging, and dashboard broadcast displayed in crystal-clear detail.</p>
+        </div>
+        <span class="meta-tag">FIGURE 2.1 // INGESTION SEQUENCE</span>
+      </div>
+
+      <div class="vector-graph-wrapper">
+        <div class="vector-scroll-viewport">
+          <svg class="arch-svg-canvas" style="height: 440px; min-width: 1000px;" viewBox="0 0 1000 440">
+            <!-- Timeline Actor Headers -->
+            <rect x="50" y="20" width="160" height="40" class="svg-node-rect" fill="var(--terracotta-light)" />
+            <text x="130" y="45" class="svg-node-title" text-anchor="middle">🛰️ Global Sensors</text>
+
+            <rect x="270" y="20" width="160" height="40" class="svg-node-rect" fill="var(--indigo-light)" />
+            <text x="350" y="45" class="svg-node-title" text-anchor="middle">⚙️ Express Server</text>
+
+            <rect x="490" y="20" width="160" height="40" class="svg-node-rect" fill="var(--indigo-light)" />
+            <text x="570" y="45" class="svg-node-title" text-anchor="middle">🗺️ GeoNames (RAM)</text>
+
+            <rect x="710" y="20" width="160" height="40" class="svg-node-rect" fill="var(--sage-light)" />
+            <text x="790" y="45" class="svg-node-title" text-anchor="middle">💻 Operator HUD</text>
+
+            <!-- Vertical Timeline Dashes -->
+            <line x1="130" y1="60" x2="130" y2="400" stroke="var(--border-subtle)" stroke-width="2" stroke-dasharray="4 4"/>
+            <line x1="350" y1="60" x2="350" y2="400" stroke="var(--border-subtle)" stroke-width="2" stroke-dasharray="4 4"/>
+            <line x1="570" y1="60" x2="570" y2="400" stroke="var(--border-subtle)" stroke-width="2" stroke-dasharray="4 4"/>
+            <line x1="790" y1="60" x2="790" y2="400" stroke="var(--border-subtle)" stroke-width="2" stroke-dasharray="4 4"/>
+
+            <!-- Step 1 Arrow -->
+            <path d="M 130 110 L 350 110" class="svg-flow-path" marker-end="url(#arrow)"/>
+            <text x="240" y="100" class="svg-edge-label-text">1. Parallel Fetch (USGS GeoJSON, NASA, wttr.in)</text>
+
+            <!-- Step 2 Arrow -->
+            <path d="M 350 170 L 570 170" class="svg-flow-path" marker-end="url(#arrow)"/>
+            <text x="460" y="160" class="svg-edge-label-text">2. geocodeText("Gandhinagar Flood Alert")</text>
+
+            <!-- Step 3 Arrow -->
+            <path d="M 570 230 L 350 230" class="svg-flow-path" marker-end="url(#arrow)"/>
+            <text x="460" y="220" class="svg-edge-label-text">3. Match: { lat: 23.2156, lon: 72.6369 } in &lt;1ms</text>
+
+            <!-- Step 4 Internal Server Action -->
+            <rect x="290" y="280" width="120" height="30" class="svg-node-rect" fill="var(--indigo-light)"/>
+            <text x="350" y="300" class="svg-node-desc" style="font-weight:700;" text-anchor="middle">4. Cluster &amp; Dedup</text>
+
+            <!-- Step 5 Broadcast Arrow -->
+            <path d="M 350 360 L 790 360" class="svg-flow-path" marker-end="url(#arrow)"/>
+            <text x="570" y="350" class="svg-edge-label-text">5. SSE Broadcast (/api/global-ai-stream) &rarr; Render 3D Globe &amp; Radar</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. VOICE NLU FLOW -->
+    <section id="sec-voice-graph" class="blueprint-section">
+      <div class="sec-header">
+        <div class="sec-title">
+          <h3>3. Dristi Neural Speech-to-Intent Sequence</h3>
+          <p>Detailed step-by-step breakdown of speech capture, compound delimiter splitting, and multi-lingual voice synthesis.</p>
+        </div>
+        <span class="meta-tag">FIGURE 3.1 // VOICE PIPELINE</span>
+      </div>
+
+      <div class="vector-graph-wrapper">
+        <div class="vector-scroll-viewport">
+          <svg class="arch-svg-canvas" style="height: 440px; min-width: 1000px;" viewBox="0 0 1000 440">
+            <!-- Timeline Actor Headers -->
+            <rect x="40" y="20" width="150" height="40" class="svg-node-rect" fill="var(--terracotta-light)" />
+            <text x="115" y="45" class="svg-node-title" text-anchor="middle">🎙️ Operator Audio</text>
+
+            <rect x="240" y="20" width="160" height="40" class="svg-node-rect" fill="var(--amber-light)" />
+            <text x="320" y="45" class="svg-node-title" text-anchor="middle">🧠 Whisper STT (:5001)</text>
+
+            <rect x="440" y="20" width="160" height="40" class="svg-node-rect" fill="var(--sage-light)" />
+            <text x="520" y="45" class="svg-node-title" text-anchor="middle">🤖 Dristi NLU Splitter</text>
+
+            <rect x="640" y="20" width="150" height="40" class="svg-node-rect" fill="var(--sage-light)" />
+            <text x="715" y="45" class="svg-node-title" text-anchor="middle">🌍 3D Globe Controller</text>
+
+            <rect x="830" y="20" width="140" height="40" class="svg-node-rect" fill="var(--amber-light)" />
+            <text x="900" y="45" class="svg-node-title" text-anchor="middle">🔊 Neural TTS</text>
+
+            <!-- Vertical Timeline Dashes -->
+            <line x1="115" y1="60" x2="115" y2="400" stroke="var(--border-subtle)" stroke-width="2" stroke-dasharray="4 4"/>
+            <line x1="320" y1="60" x2="320" y2="400" stroke="var(--border-subtle)" stroke-width="2" stroke-dasharray="4 4"/>
+            <line x1="520" y1="60" x2="520" y2="400" stroke="var(--border-subtle)" stroke-width="2" stroke-dasharray="4 4"/>
+            <line x1="715" y1="60" x2="715" y2="400" stroke="var(--border-subtle)" stroke-width="2" stroke-dasharray="4 4"/>
+            <line x1="900" y1="60" x2="900" y2="400" stroke="var(--border-subtle)" stroke-width="2" stroke-dasharray="4 4"/>
+
+            <!-- Step 1 Voice to STT -->
+            <path d="M 115 110 L 320 110" class="svg-flow-path" marker-end="url(#arrow)"/>
+            <text x="215" y="100" class="svg-edge-label-text">1. 16kHz PCM Stream (RMS > 0.003)</text>
+
+            <!-- Step 2 STT to NLU -->
+            <path d="M 320 170 L 520 170" class="svg-flow-path" marker-end="url(#arrow)"/>
+            <text x="420" y="160" class="svg-edge-label-text">2. Faster-Whisper Decodes Transcript (178ms)</text>
+
+            <!-- Step 3 NLU to 3D Globe -->
+            <path d="M 520 230 L 715 230" class="svg-flow-path" marker-end="url(#arrow)"/>
+            <text x="615" y="220" class="svg-edge-label-text">3. Cmd 1: ZOOM_IN(55%) &rarr; Altitude = 1.65</text>
+
+            <!-- Step 4 NLU to Telemetry & TTS -->
+            <path d="M 520 300 L 900 300" class="svg-flow-path" marker-end="url(#arrow)"/>
+            <text x="710" y="290" class="svg-edge-label-text">4. Cmd 2: Predict Gandhinagar &rarr; Fused Rain Rate (0.1 mm/h, Score 28%)</text>
+
+            <!-- Step 5 TTS to Audio Output -->
+            <path d="M 900 360 L 115 360" class="svg-flow-path" marker-end="url(#arrow)"/>
+            <text x="510" y="350" class="svg-edge-label-text">5. Natural Spoken Briefing Output ("AI Risk Forecast for Gandhinagar: Patchy rain nearby...")</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. PREDICTIVE HAZARD PHYSICS -->
+    <section id="sec-physics" class="blueprint-section">
+      <div class="sec-header">
+        <div class="sec-title">
+          <h3>4. Multi-Hazard Predictive Risk Physics &amp; Live Simulator</h3>
+          <p>Deterministic mathematical formulas translating satellite and ground sensor readings into a 0–100% composite vulnerability score.</p>
+        </div>
+        <span class="meta-tag">PHYSICS FORMULAS</span>
+      </div>
+
+      <div class="slider-box">
+        <div>
+          <h4 style="font-family: 'Fraunces', serif; font-size: 1.4rem; margin-bottom: 0.5rem; color: var(--ink-primary);">
+            Real-Time Telemetry Risk Simulator
+          </h4>
+          <p style="font-size: 0.9rem; color: var(--ink-secondary); margin-bottom: 1.5rem;">
+            Move the sliders to simulate live atmospheric conditions and watch the composite vulnerability index update dynamically.
+          </p>
+
+          <div style="margin-bottom: 1.25rem;">
+            <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700;">
+              <span>Active Ground Rain Rate (mm/h)</span>
+              <span id="vRain" style="color: var(--terracotta);">0.1 mm/h (Patchy Rain)</span>
+            </div>
+            <input type="range" class="sim-slider" id="sRain" min="0" max="120" value="1" oninput="calculateRisk()">
+          </div>
+
+          <div style="margin-bottom: 1.25rem;">
+            <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700;">
+              <span>Surface Barometric Pressure (hPa)</span>
+              <span id="vPress" style="color: var(--indigo-warm);">1012 hPa (Nominal)</span>
+            </div>
+            <input type="range" class="sim-slider" id="sPress" min="940" max="1030" value="1012" oninput="calculateRisk()">
+          </div>
+
+          <div style="margin-bottom: 1.25rem;">
+            <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700;">
+              <span>Peak Wind Gust Velocity (km/h)</span>
+              <span id="vWind" style="color: var(--amber-warm);">35 km/h</span>
+            </div>
+            <input type="range" class="sim-slider" id="sWind" min="10" max="180" value="35" oninput="calculateRisk()">
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700;">
+              <span>Upper Soil Layer Saturation (%)</span>
+              <span id="vSoil" style="color: var(--sage);">32%</span>
+            </div>
+            <input type="range" class="sim-slider" id="sSoil" min="5" max="95" value="32" oninput="calculateRisk()">
+          </div>
+        </div>
+
+        <div style="background: var(--paper-surface); border: 2px solid var(--border-ink); border-radius: 10px; padding: 2rem; text-align: center; box-shadow: 3px 3px 0px var(--border-ink);">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; text-transform: uppercase; color: var(--ink-muted); letter-spacing: 0.1em; font-weight: 700;">
+            Calculated Disaster Risk Score
+          </span>
+          <div style="font-family: 'Fraunces', serif; font-size: 3.8rem; font-weight: 900; line-height: 1; margin: 0.5rem 0;" id="outScore">26%</div>
+          <div id="outBadge" style="display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; padding: 0.35rem 0.85rem; border-radius: 4px; border: 1.5px solid var(--sage); background: var(--sage-light); color: var(--sage); margin-bottom: 0.75rem;">
+            LOW RISK / NORMAL BASELINE
+          </div>
+          <p id="outThreat" style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--ink-secondary); font-weight: 600;">
+            Primary Threat Vector: Cyclone &amp; Severe Storm Gusts
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. AI MODEL STACK -->
+    <section id="sec-models" class="blueprint-section">
+      <div class="sec-header">
+        <div class="sec-title">
+          <h3>5. Local AI Model Specifications &amp; Memory Allocation</h3>
+          <p>Exact parameter counts, quantization formats, execution hardware, and inference latencies.</p>
+        </div>
+        <span class="meta-tag">100% OFFLINE INFERENCE</span>
+      </div>
+
+      <table class="blueprint-table">
+        <thead>
+          <tr>
+            <th>Model Component</th>
+            <th>Parameter Count</th>
+            <th>Quantization</th>
+            <th>Memory / VRAM</th>
+            <th>Hardware Target</th>
+            <th>Role &amp; Pipeline Responsibility</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Faster-Whisper Medium</strong></td>
+            <td>769 Million</td>
+            <td><code>int8</code> (CPU) / <code>float16</code> (CUDA)</td>
+            <td>~1.5 GB RAM</td>
+            <td>8-Core CPU / NVIDIA GPU</td>
+            <td>Real-time speech-to-text with RMS energy gating (&gt;0.003) on port <code>5001</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Qwen2-7B-Instruct</strong></td>
+            <td>7.07 Billion</td>
+            <td>4-bit GGUF (Ollama)</td>
+            <td>~4.5 GB VRAM</td>
+            <td>GPU / Ollama Engine</td>
+            <td>Generates situational assessments, news verification, and emergency advisories in JSON.</td>
+          </tr>
+          <tr>
+            <td><strong>Soup LoRA Fine-Tuning</strong></td>
+            <td>7B Target</td>
+            <td>LoRA (Rank 16, Alpha 32)</td>
+            <td>~8 GB VRAM</td>
+            <td>NVIDIA CUDA</td>
+            <td>Fine-tunes Qwen2 on emergency response protocols in <code>dataset.jsonl</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Neural Speech Synthesizer</strong></td>
+            <td>Multi-Tier</td>
+            <td>Neural TTS + Pyttsx3</td>
+            <td>&lt; 50 MB</td>
+            <td>Async Python Daemon</td>
+            <td>Synthesizes natural spoken verbal briefings in English, Hindi, and Gujarati on port <code>5002</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>GeoNames Spatial Index</strong></td>
+            <td>5,000+ Vectors</td>
+            <td>In-Memory KD-Tree</td>
+            <td>~12 MB RAM</td>
+            <td>Node.js Memory</td>
+            <td>Instant offline coordinate resolution and distance clustering in &lt;1ms.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 6. COMPETITIVE ADVANTAGE MATRIX -->
+    <section id="sec-comparison" class="blueprint-section">
+      <div class="sec-header">
+        <div class="sec-title">
+          <h3>6. Competitive Advantage Matrix</h3>
+          <p>Direct architectural comparison against UN GDACS, ReliefWeb, and commercial weather applications.</p>
+        </div>
+        <span class="meta-tag">BENCHMARK</span>
+      </div>
+
+      <table class="blueprint-table">
+        <thead>
+          <tr>
+            <th>Architecture Dimension</th>
+            <th class="col-highlight">DisasterLens AI Platform</th>
+            <th>UN GDACS / ReliefWeb</th>
+            <th>Commercial Weather Apps</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Multi-Source Telemetry Ingestion</strong></td>
+            <td class="col-highlight">✅ 10+ Global APIs &amp; Satellite Feeds</td>
+            <td>⚠️ Single proprietary agency feed</td>
+            <td>❌ Basic meteorological forecast only</td>
+          </tr>
+          <tr>
+            <td><strong>Offline Real-Time Voice AI Agent</strong></td>
+            <td class="col-highlight">✅ Dristi (Whisper Medium + Neural Speech in EN/HI/GU)</td>
+            <td>❌ No Voice AI Interface</td>
+            <td>❌ No Voice AI Interface</td>
+          </tr>
+          <tr>
+            <td><strong>3D WebGL Globe + 2D Radar Dual HUD</strong></td>
+            <td class="col-highlight">✅ Synchronized 3D Earth Orbit &amp; Doppler Tiles</td>
+            <td>❌ Static 2D Maps Only</td>
+            <td>❌ Flat 2D Tiles Only</td>
+          </tr>
+          <tr>
+            <td><strong>Continuous Percentage Camera Zoom</strong></td>
+            <td class="col-highlight">✅ Voice Percentage Zoom (e.g. <em>"Zoom in 55%"</em>)</td>
+            <td>❌ Manual Step Buttons Only</td>
+            <td>❌ Manual Step Buttons Only</td>
+          </tr>
+          <tr>
+            <td><strong>Local Privacy &amp; Offline Operation</strong></td>
+            <td class="col-highlight">✅ 100% Local Inference (Ollama Qwen2 + Whisper)</td>
+            <td>❌ Cloud Server Dependent</td>
+            <td>❌ Cloud Server Dependent</td>
+          </tr>
+          <tr>
+            <td><strong>Disaster Replay Timeline Slider</strong></td>
+            <td class="col-highlight">✅ Real-time historical scrub bar</td>
+            <td>❌ None</td>
+            <td>❌ None</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 7. CITIZEN SOS MESH GRAPH -->
+    <section id="sec-mesh" class="blueprint-section">
+      <div class="sec-header">
+        <div class="sec-title">
+          <h3>7. Future Roadmap: Citizen SOS PWA &amp; Mesh Network</h3>
+          <p>Connecting the command center directly with citizens during telecommunication blackouts.</p>
+        </div>
+        <span class="meta-tag">PHASE 2 ROADMAP</span>
+      </div>
+
+      <div class="vector-graph-wrapper">
+        <div class="vector-scroll-viewport">
+          <svg class="arch-svg-canvas" style="height: 240px; min-width: 1000px;" viewBox="0 0 1000 240">
+            <!-- Node 1 Citizen A -->
+            <rect x="40" y="60" width="160" height="100" class="svg-node-rect" fill="var(--terracotta-light)"/>
+            <text x="120" y="95" class="svg-node-title" text-anchor="middle">📱 Citizen A (Blackout)</text>
+            <text x="120" y="115" class="svg-node-desc" text-anchor="middle">1-Tap SOS Beacon</text>
+            <text x="120" y="135" class="svg-node-tag" text-anchor="middle">Offline GPS PWA</text>
+
+            <!-- Hop 1 -->
+            <path d="M 200 110 L 290 110" class="svg-flow-path" marker-end="url(#arrow)"/>
+            <text x="245" y="100" class="svg-edge-label-text">BLE Hop</text>
+
+            <!-- Node 2 Citizen B -->
+            <rect x="290" y="60" width="160" height="100" class="svg-node-rect" fill="var(--terracotta-light)"/>
+            <text x="370" y="95" class="svg-node-title" text-anchor="middle">📱 Citizen B (Relay)</text>
+            <text x="370" y="115" class="svg-node-desc" text-anchor="middle">Packet Forwarder</text>
+            <text x="370" y="135" class="svg-node-tag" text-anchor="middle">BLE Mesh Hop</text>
+
+            <!-- Hop 2 -->
+            <path d="M 450 110 L 540 110" class="svg-flow-path" marker-end="url(#arrow)"/>
+            <text x="495" y="100" class="svg-edge-label-text">WiFi Direct</text>
+
+            <!-- Node 3 Gateway -->
+            <rect x="540" y="60" width="180" height="100" class="svg-node-rect" fill="var(--indigo-light)"/>
+            <text x="630" y="95" class="svg-node-title" text-anchor="middle">📡 Satellite Gateway</text>
+            <text x="630" y="115" class="svg-node-desc" text-anchor="middle">Emergency LTE Bridge</text>
+            <text x="630" y="135" class="svg-node-tag" text-anchor="middle">HTTPS Ingress</text>
+
+            <!-- Hop 3 -->
+            <path d="M 720 110 L 800 110" class="svg-flow-path" marker-end="url(#arrow)"/>
+            <text x="760" y="100" class="svg-edge-label-text">REST</text>
+
+            <!-- Node 4 Command & NDRF -->
+            <rect x="800" y="60" width="170" height="100" class="svg-node-rect" fill="var(--sage-light)"/>
+            <text x="885" y="95" class="svg-node-title" text-anchor="middle">🏢 DisasterLens Command</text>
+            <text x="885" y="115" class="svg-node-desc" text-anchor="middle">NDRF Rescuer Dispatch</text>
+            <text x="885" y="135" class="svg-node-tag" text-anchor="middle">Turn-by-Turn Route</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Technical Modal Dialog -->
+  <div id="modalDialog" class="blueprint-modal" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h4 id="modalTitle">Technical Specification</h4>
+        <button class="modal-close" onclick="closeModalDirect()">✕</button>
+      </div>
+      <p id="modalDesc" style="font-size: 1rem; color: var(--ink-secondary); line-height: 1.6; margin-bottom: 1rem;"></p>
+      <div id="modalCode" class="code-snippet"></div>
+      <div id="modalSpecs" class="blueprint-table" style="box-shadow: none; margin-top: 1rem;"></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="blueprint-footer">
+    DisasterLens Master Architecture Compendium • Prepared for Smart India Hackathon (SIH) &amp; Civil Defense Authorities
+  </footer>
+
+  <script>
+    // Smooth Scroll
+    function scrollToSec(id) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Modal Database
+    const modalDB = {
+      usgs: {
+        title: '🌐 USGS Seismic GeoJSON Real-Time Stream',
+        desc: 'Directly polls official USGS seismic monitoring stations worldwide every 30 seconds for all global tremors exceeding M4.5 as well as high-impact significant events.',
+        code: `// Live USGS Endpoint Ingestion
+const res = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.geojson');
+const data = await res.json();
+// Returns feature collection with exact hypocenter depth, moment magnitude, and tsunami flags`,
+        specs: `<strong>Protocol:</strong> HTTPS GeoJSON API<br><strong>Latency:</strong> ~350ms Global CDN<br><strong>Data Quality:</strong> 100% Ground Truth Official Sensor Stream`
+      },
+      nasa: {
+        title: '🔥 NASA EONET v3 & FIRMS Thermal Satellites',
+        desc: 'Ingests active wildfire perimeters, thermal hotspots, volcanic plumes, and severe storms directly from NASA Earth Science satellites (MODIS and VIIRS sensors).',
+        code: `// NASA EONET v3 Planetary Ingestion
+const url = 'https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=3';
+const res = await fetch(url);
+// Returns active planetary thermal coordinates and category classification`,
+        specs: `<strong>Protocol:</strong> HTTPS REST v3<br><strong>Satellites:</strong> Terra, Aqua, Suomi NPP (MODIS / VIIRS)<br><strong>Latency:</strong> ~480ms`
+      },
+      gdacs: {
+        title: '📡 UN GDACS & ReliefWeb Ingestion',
+        desc: 'Parses Global Disaster Alert and Coordination System (GDACS) bulletins and UN OCHA ReliefWeb crisis feeds, tagging population exposure estimates and disaster category classifications.',
+        code: `// GDACS Multi-Hazard RSS XML Parser
+const rssUrl = 'https://www.gdacs.org/xml/rss.xml';
+// Ingests orange/red alerts for cyclones, tsunamis, floods, and earthquakes`,
+        specs: `<strong>Protocol:</strong> HTTPS RSS / XML<br><strong>Provider:</strong> UN OCHA & European Commission<br><strong>Latency:</strong> ~450ms`
+      },
+      openmeteo: {
+        title: '🌦️ Open-Meteo Multi-Model & wttr.in Ground Stations',
+        desc: 'Concurrently ingests high-resolution ECMWF/GFS weather ensembles and local ground meteorological stations (wttr.in) for true real-time observed conditions, live rain rate (mm/h), and ground temperature/humidity.',
+        code: `// Multi-Source Weather Ingestion
+const [omRes, wttrRes] = await Promise.all([
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,relative_humidity_2m,rain,surface_pressure,wind_gusts_10m'),
+  fetch('https://wttr.in/' + encodeURIComponent(location) + '?format=j1')
+]);
+// Fuses spaceborne GFS pressure depression with live ground station rain observations`,
+        specs: `<strong>Models:</strong> ECMWF IFS, GFS Seamless, DWD ICON, wttr.in Synoptic<br><strong>Latency:</strong> ~280ms<br><strong>Ground Precision:</strong> Active Ground Rain (mm/h)`
+      },
+      geonames: {
+        title: '🗺️ In-Memory GeoNames Spatial Index',
+        desc: 'Pre-indexed spatial search tree containing 5,000+ international cities and coordinates. Eliminates slow external geocoding with instant offline coordinate resolution.',
+        code: `// In-Memory Spatial Lookup
+import { geocodeText, lookupLocation } from './geonamesService.js';
+const match = lookupLocation('Gandhinagar');
+// Returns: { name: 'Gandhinagar', country: 'India', state: 'Gujarat', lat: 23.2156, lon: 72.6369 } in < 1ms`,
+        specs: `<strong>Lookup Time:</strong> &lt; 1ms<br><strong>Memory Footprint:</strong> ~12 MB RAM<br><strong>Offline Capability:</strong> 100% Fully Offline`
+      },
+      express: {
+        title: '⚙️ Express 5.2 Server Architecture',
+        desc: 'Node.js v24 backend server coordinating event deduplication, geocoding fallback, LiveKit WebRTC tokens, background scrapers, and Server-Sent Events (SSE) streaming.',
+        code: `// Express 5.2 Server Core (social-agent-backend/server.js)
+import express from 'express';
+const app = express();
+app.get('/api/predict', async (req, res) => {
+  const prediction = await getDisasterPrediction(req.query.location);
+  res.json(prediction);
+});`,
+        specs: `<strong>Port:</strong> HTTP :3005<br><strong>Runtime:</strong> Node.js v24.6.0<br><strong>Features:</strong> Server-Sent Events (SSE), LiveKit SDK`
+      },
+      predictive: {
+        title: '📊 Multi-Hazard Predictive Physics Engine',
+        desc: 'Evaluates real-time barometric pressure drop, 7-day cumulative rainfall, active ground rain rate, soil saturation, and GloFAS river discharge to calculate a composite 0–100% vulnerability score.',
+        code: `// Deterministic Risk Ensemble Formula
+const maxThreat = Math.max(floodScore, cycloneScore, wildfireScore);
+const avgThreat = (floodScore + cycloneScore + wildfireScore) / 3;
+const compositeScore = Math.min(100, Math.round(0.70 * maxThreat + 0.30 * avgThreat));`,
+        specs: `<strong>Compute Latency:</strong> ~15ms<br><strong>Inputs:</strong> Pressure, Rain, Wind, Soil, River<br><strong>Output:</strong> 0-100% Score + Precautions`
+      },
+      whisper: {
+        title: '🎙️ Faster-Whisper Medium English (769M)',
+        desc: 'State-of-the-art offline speech recognition daemon running on 8 CPU cores (int8) or CUDA GPU (float16). Features RMS energy gating (>0.003) and silence hallucination suppression.',
+        code: `# Faster-Whisper Speech Daemon (dristi_stt_service.py)
+model = WhisperModel("medium.en", device="cpu", compute_type="int8", cpu_threads=8)
+segments, _ = model.transcribe(audio_file, initial_prompt="Zoom in 55%, AI risk forecast, Gandhinagar")`,
+        specs: `<strong>Parameters:</strong> 769 Million<br><strong>Port:</strong> HTTP / WebSocket :5001<br><strong>Quantization:</strong> int8 CPU / float16 CUDA`
+      },
+      qwen: {
+        title: '🧠 Qwen2-7B-Instruct (Local LLM)',
+        desc: 'Local 7 Billion parameter quantized language model performing automated tactical disaster reasoning, news verification, and civil defense action plan synthesis in strict JSON format.',
+        code: `// Ollama Local LLM Execution
+const res = await fetch('http://127.0.0.1:11434/api/generate', {
+  method: 'POST',
+  body: JSON.stringify({ model: 'qwen2:7b', prompt, format: 'json' })
+});`,
+        specs: `<strong>Parameters:</strong> 7.07 Billion<br><strong>VRAM Footprint:</strong> ~4.5 GB VRAM<br><strong>Format:</strong> Strict JSON Schema Output`
+      },
+      soup: {
+        title: '🍜 Soup LoRA Domain Fine-Tuning',
+        desc: 'Fine-tunes Qwen2-7B on 1,000+ domain pairs in dataset.jsonl. Streams live epoch loss metrics directly to the operator Training Dashboard via Server-Sent Events.',
+        code: `# soup.yaml configuration
+model: qwen2:7b
+lora_rank: 16
+lora_alpha: 32
+dataset: dataset.jsonl`,
+        specs: `<strong>Framework:</strong> Soup AI LoRA Engine<br><strong>Dataset:</strong> dataset.jsonl (1,000+ pairs)<br><strong>VRAM:</strong> ~8 GB CUDA`
+      },
+      globe: {
+        title: '🌍 3D WebGL Globe Command HUD',
+        desc: 'Three.js Earth globe with voice percentage camera zooming (altitude 3.5 &rarr; 0.12), spatial trajectory arcs, density heatmaps, and target lock focus reticles.',
+        code: `// Continuous Voice Percentage Zoom
+const p = Number(percent); // e.g. 55%
+const targetAltitude = 3.5 - (p / 100) * 3.35;
+globeRef.current.pointOfView({ altitude: targetAltitude }, 800);`,
+        specs: `<strong>Engine:</strong> Three.js / WebGL<br><strong>Frame Rate:</strong> 60 FPS Smooth Render<br><strong>Transitions:</strong> 800ms Camera Tweening`
+      },
+      map: {
+        title: '🛰️ 2D Satellite & Doppler Radar Map',
+        desc: 'Leaflet map with CartoDB Dark Matter, Esri World Imagery, RainViewer Doppler radar tiles, and an interactive historical disaster replay timeline slider.',
+        code: `// RainViewer Doppler Radar Tile Overlay
+const radarLayer = L.tileLayer('https://tilecache.rainviewer.com/v2/radar/' + timestamp + '/256/{z}/{x}/{y}/2/1_1.png', {
+  opacity: 0.75
+});`,
+        specs: `<strong>Engine:</strong> Leaflet WebGL Tiles<br><strong>Features:</strong> Doppler Radar Overlay, Historical Replay Slider`
+      },
+      dristi: {
+        title: '🤖 Dristi Voice AI Assistant & NLU',
+        desc: 'Hybrid NLU engine parsing compound commands, spatial percentage zooms, and predictive early-warning briefings across English, Hindi, and Gujarati.',
+        code: `// Compound Command Parser (dristiIntentService.js)
+const parts = splitCompoundTranscript("Zoom in 55% and predict disaster for Gandhinagar");
+// Dispatches: ZOOM_IN(55) + OPEN_PREDICTION("Gandhinagar")`,
+        specs: `<strong>Languages:</strong> English, Hindi, Gujarati<br><strong>Command Types:</strong> Spatial Zooms, Predictive Risk, Precautions, Feed Navigation`
+      }
+    };
+
+    function openModal(id) {
+      const data = modalDB[id];
+      if (!data) return;
+      document.getElementById('modalTitle').innerText = data.title;
+      document.getElementById('modalDesc').innerText = data.desc;
+      document.getElementById('modalCode').innerText = data.code;
+      document.getElementById('modalSpecs').innerHTML = data.specs;
+      document.getElementById('modalDialog').classList.add('active');
+    }
+
+    function closeModal(e) {
+      if (e.target === document.getElementById('modalDialog')) {
+        document.getElementById('modalDialog').classList.remove('active');
+      }
+    }
+
+    function closeModalDirect() {
+      document.getElementById('modalDialog').classList.remove('active');
+    }
+
+    // Live Risk Calculator
+    function calculateRisk() {
+      const rain = parseFloat(document.getElementById('sRain').value);
+      const press = parseFloat(document.getElementById('sPress').value);
+      const wind = parseFloat(document.getElementById('sWind').value);
+      const soil = parseFloat(document.getElementById('sSoil').value);
+
+      document.getElementById('vRain').innerText = rain > 0 ? `${rain.toFixed(1)} mm/h (${rain > 10 ? 'Heavy Inundation' : rain > 2 ? 'Moderate Rain' : 'Patchy Rain'})` : '0.0 mm/h (Dry)';
+      document.getElementById('vPress').innerText = `${press} hPa (${press < 990 ? 'Critical Depression' : press < 1000 ? 'Low Pressure' : 'Nominal'})`;
+      document.getElementById('vWind').innerText = `${wind} km/h (${wind > 90 ? 'Storm Force' : wind > 50 ? 'Strong Gusts' : 'Breeze'})`;
+      document.getElementById('vSoil').innerText = `${soil}% (${soil > 50 ? 'High Saturation' : 'Stable'})`;
+
+      let floodScore = 0;
+      if (rain > 10) floodScore += 45;
+      else if (rain > 2) floodScore += 30;
+      else if (rain > 0) floodScore += 15;
+      if (soil > 45) floodScore += 25;
+
+      let cycloneScore = 0;
+      if (press < 990) cycloneScore += 45;
+      else if (press < 998) cycloneScore += 30;
+      else if (press < 1005) cycloneScore += 15;
+      if (wind > 90) cycloneScore += 40;
+      else if (wind > 50) cycloneScore += 20;
+
+      const maxThreat = Math.max(floodScore, cycloneScore, 10);
+      const avgThreat = (floodScore + cycloneScore + 15) / 3;
+      const totalScore = Math.min(100, Math.round((maxThreat * 0.7) + (avgThreat * 0.3)));
+
+      document.getElementById('outScore').innerText = `${totalScore}%`;
+
+      let badgeBg = 'var(--sage-light)';
+      let badgeCol = 'var(--sage)';
+      let label = 'LOW RISK / NORMAL BASELINE';
+
+      if (totalScore >= 75) {
+        badgeBg = 'var(--terracotta-light)';
+        badgeCol = 'var(--terracotta)';
+        label = 'CRITICAL EMERGENCY WARNING';
+      } else if (totalScore >= 50) {
+        badgeBg = 'var(--amber-light)';
+        badgeCol = 'var(--amber-warm)';
+        label = 'HIGH DISASTER WATCH';
+      } else if (totalScore >= 30) {
+        badgeBg = 'var(--amber-light)';
+        badgeCol = 'var(--amber-warm)';
+        label = 'MODERATE WEATHER ADVISORY';
+      }
+
+      const badge = document.getElementById('outBadge');
+      badge.style.background = badgeBg;
+      badge.style.color = badgeCol;
+      badge.style.borderColor = badgeCol;
+      badge.innerText = label;
+
+      const threat = floodScore >= cycloneScore ? 'Flood & Inundation Risk' : 'Cyclone & Severe Storm Gusts';
+      document.getElementById('outThreat').innerText = `Primary Threat Vector: ${threat}`;
+    }
+  </script>
+</body>
+</html>

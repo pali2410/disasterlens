@@ -140,10 +140,10 @@ export default function GlobalAIAnalyzer() {
               >
                 {/* Disaster type + source */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 8 }}>
-                  <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', padding: '3px 8px', borderRadius: 4, background: 'rgba(248,113,113,0.15)', color: '#f87171' }}>
+                  <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', padding: '3px 8px', borderRadius: 4, background: 'var(--charcoal)', color: '#ffffff' }}>
                     {item.disaster || 'Disaster'}
                   </span>
-                  <span style={{ fontSize: 10, fontWeight: 700, padding: '3px 8px', borderRadius: 4, background: 'rgba(232,160,69,0.12)', color: 'var(--neu-accent)', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: 10, fontWeight: 700, padding: '3px 8px', borderRadius: 4, background: 'rgba(20, 21, 18, 0.1)', color: 'var(--charcoal)', whiteSpace: 'nowrap' }}>
                     {item.source}
                   </span>
                 </div>

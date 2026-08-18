@@ -11,6 +11,8 @@ import DristiAgent from '../dristi/DristiAgent'
 import DisasterPredictionModal from './DisasterPredictionModal'
 import clsx from 'clsx'
 
+import JarvisVoiceVisualizer from './JarvisVoiceVisualizer'
+
 export default function Dashboard() {
   const { 
     selectedEvent, fetchLiveData, startAutoRefresh, 
@@ -173,6 +175,9 @@ export default function Dashboard() {
 
       {/* Dristi Voice AI — invisible background agent */}
       <DristiAgent />
+      
+      {/* Footer Jarvis Visualizer */}
+      <JarvisVoiceVisualizer />
 
       {/* AI Early Warning & Disaster Prediction Modal */}
       <DisasterPredictionModal />

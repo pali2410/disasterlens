@@ -7,35 +7,38 @@
 * { box-sizing: border-box; scroll-behavior: smooth; }
 
 :root {
-  /* ── Sleek Graphite (Low and Dark, No Brown) ── */
-  --bg:         #121214; /* Deep Graphite Black */
-  --surface:    #1C1C1F; /* Dark Graphite */
-  --surface-2:  #27272A; /* Medium Graphite */
-  --border:     rgba(255, 255, 255, 0.08);
-  --border-2:   rgba(255, 255, 255, 0.15);
+  /* ── Muted Blue / White / Black Palette ── */
+  --bg:         #aebcd1; /* Muted pastel grayish-blue background */
+  --surface:    #e8edf2; /* Softer pale blue-grey main panels */
+  --surface-2:  #ffffff; /* White inner cards */
+  
+  --border:     #141512; /* Stark black borders */
+  --border-2:   #141512; 
+  --border-thin: rgba(20, 21, 18, 0.15);
 
   /* ── Text ── */
-  --text:       #F4F4F5; /* Crisp white */
-  --text-muted: #A1A1AA; /* Light gray */
-  --text-dim:   #71717A; /* Medium gray */
+  --text:       #141512; /* Black text */
+  --text-muted: #5e6b7a; /* Slate grey */
+  --text-dim:   #8696a8; /* Light slate */
 
-  /* ── Accent palette (Vibrant but balanced) ── */
-  --amber:      #F59E0B;  /* amber-500 */
-  --amber-dim:  rgba(245, 158, 11, 0.15);
-  --rose:       #F43F5E;  /* rose-500 */
-  --rose-dim:   rgba(244, 63, 94, 0.15);
-  --sky:        #0EA5E9;  /* sky-500 */
-  --sky-dim:    rgba(14, 165, 233, 0.15);
-  --violet:     #8B5CF6;  /* violet-500 */
-  --violet-dim: rgba(139, 92, 246, 0.15);
-  --emerald:    #10B981;  /* emerald-500 */
-  --emerald-dim:rgba(16, 185, 129, 0.15);
-  --fuchsia:    #D946EF;  /* fuchsia-500 */
-  --fuchsia-dim:rgba(217, 70, 239, 0.15);
-  --orange:     #F97316;  /* orange-500 */
-  --orange-dim: rgba(249, 115, 22, 0.15);
-  --cyan:       #06B6D4;  /* cyan-500 */
-  --cyan-dim:   rgba(6, 182, 212, 0.15);
+  /* ── Accent palette (Highlighters) ── */
+  --amber:      #141512;  
+  --amber-dim:  #141512; /* Replace orange with solid black for primary elements */
+  
+  --rose:       #141512; 
+  --rose-dim:   #cdd9e8; /* Medium blue highlight */
+  
+  --sky:        #141512;  
+  --sky-dim:    #cdd9e8; 
+
+  --violet:     #141512; 
+  --violet-dim: rgba(20, 21, 18, 0.15);
+  
+  --emerald:    #10B981;  
+  --emerald-dim: rgba(16, 185, 129, 0.15);
+
+  --charcoal:   #141512; /* Solid black/dark charcoal */
+  --charcoal-hover: #2a2c26;
 
   /* Legacy compat aliases */
   --neu-bg:         var(--bg);
@@ -43,8 +46,8 @@
   --neu-surface-2:  var(--surface-2);
   --neu-text:       var(--text);
   --neu-text-light: var(--text-muted);
-  --neu-accent:     var(--amber);
-  --neu-accent-hover: #f0b55a;
+  --neu-accent:     var(--charcoal);
+  --neu-accent-hover: var(--charcoal-hover);
   --neu-border:     var(--border);
 }
 
@@ -61,56 +64,86 @@ body {
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 12px;
+  box-shadow: 4px 4px 0px var(--border);
 }
 
 .card {
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  transition: border-color 0.15s, background 0.15s;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: transform 0.15s, box-shadow 0.15s;
 }
-.card:hover { border-color: var(--border-2); }
-.card.selected { border-color: var(--amber); background: var(--bg); }
+.card:hover { 
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0px var(--border);
+}
+.card.selected { 
+  border-color: var(--amber); 
+  background: var(--bg); 
+}
 
 /* ── Chip/tag primitive ──────────────────────────────────────── */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
-  border-radius: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
   cursor: pointer;
   transition: all 0.12s;
   background: var(--surface-2);
-  color: var(--text-muted);
+  color: var(--text);
+  box-shadow: 1px 1px 0px var(--border);
 }
-.chip:hover { color: var(--text); border-color: var(--border-2); }
-.chip.active { background: transparent; }
+.chip:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0px var(--border); }
+.chip.active { background: var(--amber-dim); color: #ffffff; }
 
 /* ── Button primitive ────────────────────────────────────────── */
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px;
+  padding: 8px 16px;
   border-radius: 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   border: 1px solid var(--border);
   cursor: pointer;
   transition: all 0.15s;
-  background: var(--surface-2);
-  color: var(--text);
+  background: var(--amber-dim);
+  color: #ffffff;
+  box-shadow: 2px 2px 0px var(--border);
 }
-.btn:hover { border-color: var(--border-2); background: var(--surface); }
-.btn.btn-accent { background: var(--amber-dim); color: var(--amber); border-color: rgba(232,160,69,0.3); }
-.btn.btn-accent:hover { background: rgba(232,160,69,0.22); }
+.btn:hover { background: #2a2c26; transform: translate(-1px, -1px); box-shadow: 3px 3px 0px var(--border); }
+.btn.btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+.btn.btn-secondary:hover { background: var(--surface); }
+
+/* ── Paper UI specific card headers ── */
+.paper-card-header {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.paper-card-header.yellow { background-color: var(--rose-dim); }
+.paper-card-header.grey { background-color: var(--sky-dim); }
+.paper-card-header.pink { background-color: var(--rose-dim); }
+
+.clip-tab {
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+}
 
 /* ── Input primitive ─────────────────────────────────────────── */
 .input {

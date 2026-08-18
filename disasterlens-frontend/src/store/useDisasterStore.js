@@ -59,6 +59,7 @@ export const useDisasterStore = create((set, get) => ({
   rightSidebarOpen: false,
   feedSidebarOpen: false,
   chatSidebarOpen: false,
+  pendingChatMessage: null,
   predictiveModalOpen: false,
   predictionData: null,
   isPredicting: false,
@@ -345,6 +346,7 @@ export const useDisasterStore = create((set, get) => ({
     rightSidebarOpen: false,
     feedSidebarOpen: false
   }),
+  setPendingChatMessage: (msg) => set({ pendingChatMessage: msg }),
   toggleSidebar: () => set(state => ({ 
     sidebarOpen: !state.sidebarOpen,
     rightSidebarOpen: false,
@@ -369,7 +371,15 @@ export const useDisasterStore = create((set, get) => ({
     rightSidebarOpen: false,
     feedSidebarOpen: false
   })),
-  triggerGlobeZoom: (action, percent = null) => set({ globeZoomTrigger: { action, percent, timestamp: Date.now() } }),
+  triggerGlobeZoom: (actionOrObj, maybePercent = null) => {
+    let action = actionOrObj
+    let percent = maybePercent
+    if (typeof actionOrObj === 'object' && actionOrObj !== null) {
+      action = actionOrObj.action || actionOrObj.type
+      percent = actionOrObj.percent ?? maybePercent
+    }
+    set({ globeZoomTrigger: { action, percent, timestamp: Date.now() } })
+  },
 
   // ── Predictive Intelligence Actions ───────────────────────────────────────
   setPredictiveModalOpen: (isOpen) => set({ predictiveModalOpen: Boolean(isOpen) }),

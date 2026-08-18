@@ -221,7 +221,7 @@ export async function scrapeGlobalNews(targetLocation = '') {
     // 7. NASA EONET
     const nasaPromise = fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&api_key=eYyuxi7Ip00aWCnVwSIuLaMe4CbpEtFktM0IiNWS', { signal: AbortSignal.timeout(15000) })
       .then(res => res.json())
-      .then(data => (data.events || []).map((item, index) => {
+      .then(data => (data.events || []).slice(0, 50).map((item, index) => {
         let lat = null, lon = null;
         if (item.geometry && item.geometry.length > 0 && item.geometry[0].coordinates) {
             lon = item.geometry[0].coordinates[0];

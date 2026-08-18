@@ -14,13 +14,26 @@ const SOUP_BASE = 'http://127.0.0.1:8000';
 
 // Fallback coordinates for key capitals/regions if offline
 const KNOWN_GLOBAL_COORDS = {
+  'sargasan': { lat: 23.1973, lon: 72.6105, country: 'India', state: 'Gujarat' },
   'gandhinagar': { lat: 23.2156, lon: 72.6369, country: 'India', state: 'Gujarat' },
   'ahmedabad': { lat: 23.0225, lon: 72.5714, country: 'India', state: 'Gujarat' },
+  'gujarat': { lat: 22.2587, lon: 71.1924, country: 'India', state: 'Gujarat' },
+  'surat': { lat: 21.1702, lon: 72.8311, country: 'India', state: 'Gujarat' },
+  'vadodara': { lat: 22.3072, lon: 73.1812, country: 'India', state: 'Gujarat' },
+  'rajkot': { lat: 22.3039, lon: 70.8022, country: 'India', state: 'Gujarat' },
   'delhi': { lat: 28.6139, lon: 77.2090, country: 'India', state: 'Delhi' },
   'mumbai': { lat: 19.0760, lon: 72.8777, country: 'India', state: 'Maharashtra' },
   'kolkata': { lat: 22.5726, lon: 88.3639, country: 'India', state: 'West Bengal' },
   'chennai': { lat: 13.0827, lon: 80.2707, country: 'India', state: 'Tamil Nadu' },
+  'bengaluru': { lat: 12.9716, lon: 77.5946, country: 'India', state: 'Karnataka' },
+  'bangalore': { lat: 12.9716, lon: 77.5946, country: 'India', state: 'Karnataka' },
+  'hyderabad': { lat: 17.3850, lon: 78.4867, country: 'India', state: 'Telangana' },
+  'pune': { lat: 18.5204, lon: 73.8567, country: 'India', state: 'Maharashtra' },
+  'jaipur': { lat: 26.9124, lon: 75.7873, country: 'India', state: 'Rajasthan' },
   'tokyo': { lat: 35.6762, lon: 139.6503, country: 'Japan', state: 'Kanto' },
+  'uk': { lat: 55.3781, lon: -3.4360, country: 'United Kingdom', state: 'UK' },
+  'united kingdom': { lat: 55.3781, lon: -3.4360, country: 'United Kingdom', state: 'UK' },
+  'england': { lat: 52.3555, lon: -1.1743, country: 'United Kingdom', state: 'England' },
   'london': { lat: 51.5074, lon: -0.1278, country: 'United Kingdom', state: 'England' },
   'new york': { lat: 40.7128, lon: -74.0060, country: 'United States', state: 'New York' },
   'miami': { lat: 25.7617, lon: -80.1918, country: 'United States', state: 'Florida' },
@@ -57,6 +70,16 @@ const WMO_WEATHER_MAP = {
   99: 'Heavy Thunderstorm & Damaging Hail'
 };
 
+const NON_GEO_WORDS = new Set([
+  'management', 'disaster', 'disasters', 'risk', 'risks', 'future', 'warning', 'warnings',
+  'panel', 'panels', 'module', 'modules', 'modal', 'modals', 'model', 'models',
+  'podcast', 'podcasts', 'telemetry', 'forecast', 'forecasts', 'forecasting', 'early',
+  'voltage', 'report', 'reports', 'bulletin', 'bulletins', 'feed', 'feeds', 'ai', 'air',
+  'prediction', 'predictions', 'predict', 'predictive', 'search', 'searching', 'intelligence',
+  'system', 'systems', 'service', 'services', 'dashboard', 'dashboards', 'assistant', 'agent',
+  'emergency', 'emergencies', 'protocol', 'protocols', 'response', 'coordination'
+]);
+
 /**
  * Resolve target location to exact latitude, longitude, and formatted name
  */
@@ -71,8 +94,8 @@ export async function resolveLocationCoords(query, lat = null, lon = null) {
     };
   }
 
-  const clean = (query || '').trim().toLowerCase();
-  if (!clean) {
+  let clean = (query || '').trim().toLowerCase();
+  if (!clean || NON_GEO_WORDS.has(clean)) {
     return { name: 'Gandhinagar', country: 'India', state: 'Gujarat', lat: 23.2156, lon: 72.6369 };
   }
 
@@ -118,7 +141,16 @@ export async function resolveLocationCoords(query, lat = null, lon = null) {
     console.warn(`[Predictive] Geocoding API fallback error for "${query}":`, e.message);
   }
 
-  return { name: query, country: 'Global Region', state: '', lat: 23.2156, lon: 72.6369 };
+  // If geocoding finds NO match, query is NOT a real place! Default cleanly to Gandhinagar and flag unverified
+  return { 
+    name: 'Gandhinagar', 
+    country: 'India', 
+    state: 'Gujarat', 
+    lat: 23.2156, 
+    lon: 72.6369, 
+    unverified: true, 
+    originalQuery: query 
+  };
 }
 
 /**
@@ -671,6 +703,7 @@ export async function getDisasterPrediction(query, lat = null, lon = null) {
   return {
     success: true,
     location,
+    unverifiedQuery: location.unverified ? location.originalQuery : null,
     overallRiskScore: risks.overallRiskScore,
     alertLevel: risks.alertLevel,
     alertLabel: risks.alertLabel,

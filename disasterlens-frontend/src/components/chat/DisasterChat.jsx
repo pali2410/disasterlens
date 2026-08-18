@@ -48,7 +48,7 @@ const QUICK_PROMPTS = [
 ];
 
 function DisasterChat({ }, ref) {
-  const { selectedEvent } = useDisasterStore();
+  const { selectedEvent, pendingChatMessage, setPendingChatMessage } = useDisasterStore();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -60,6 +60,14 @@ function DisasterChat({ }, ref) {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, streamingText]);
+
+  useEffect(() => {
+    if (pendingChatMessage) {
+      const q = pendingChatMessage;
+      setPendingChatMessage(null);
+      sendMessage(q, true);
+    }
+  }, [pendingChatMessage, setPendingChatMessage]);
 
   useEffect(() => {
     if (selectedEvent) {

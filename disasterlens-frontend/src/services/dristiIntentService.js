@@ -6,6 +6,7 @@
 import { useDisasterStore } from '../store/useDisasterStore'
 import { useDristiStore } from '../store/useDristiStore'
 import { detectLanguageFromText, getDateTimeString, weatherToSpeech, geocodeLocationName, fetchWeatherForLocation } from './dristiContextService'
+import { jessicaLearningService } from './dristiLearningService'
 
 const BACKEND = 'http://127.0.0.1:3005'
 
@@ -38,80 +39,76 @@ export const INTENTS = {
   UNMUTE: 'UNMUTE',
   // General AI
   AI_QUERY: 'AI_QUERY',
+  // Page navigation
+  OPEN_MIND: 'OPEN_MIND',
 }
 
-// Keyword patterns for intent matching with phonetic tolerances
 const PATTERNS = {
   // Navigation & Panels
   OPEN_FEED: [
-    /open.*(?:real[- ]time\s+intelligence(?:\s+feed)?|real[- ]time\s+feed|live\s+feed|intelligence\s+feed|feed\s+module|event\s+feed|feed|channel|life\s+field|ai\s+seed)/i,
-    /show\s+(?:real[- ]time\s+intelligence|live\s+feed|feed)/i,
-    /view\s+(?:real[- ]time\s+intelligence|live\s+feed|feed)/i,
-    /feed\s+kholo/i
+    /(?:open|opened|opening|show|view|kholo)\s*(?:the\s*)?(?:real[- ]time\s+intelligence(?:\s+feed)?|real[- ]time\s+feed|live\s+feed|live\s+with|live\s+feel|live\s+feet|life\s+feed|life\s+with|life\s+feel|intelligence\s+feed|feed\s+module|live\s+module|news\s+feed|news\s+module|event\s+feed|feed|channel|life\s+field|ai\s+seed)/i,
+    /feed\s+kholo|live\s+kholo/i
   ],
   CLOSE_FEED: [
-    /close.*(?:real[- ]time\s+intelligence(?:\s+feed)?|real[- ]time\s+feed|live\s+feed|intelligence\s+feed|feed\s+module|event\s+feed|feed|channel)/i,
-    /hide\s+(?:real[- ]time\s+intelligence|live\s+feed|feed)/i,
-    /dismiss\s+(?:real[- ]time\s+intelligence|live\s+feed|feed)/i,
-    /feed\s+band/i
+    /(?:close|closed|closing|hide|dismiss|shut|exit|band)\s*(?:the\s*)?(?:real[- ]time\s+intelligence(?:\s+feed)?|real[- ]time\s+feed|live\s+feed|live\s+with|live\s+feel|live\s+feet|life\s+feed|life\s+with|life\s+feel|intelligence\s+feed|feed\s+module|live\s+module|news\s+feed|news\s+module|event\s+feed|feed|channel)/i,
+    /feed\s+band|live\s+band/i
   ],
   OPEN_AI: [
-    /open.*(?:global\s+ai(?:\s+feed|\s+analyzer|\s+module)?|global\s+intelligence|ai\s+analyzer|analyzer\s+module|global\s+feed\s+ai)/i,
-    /show\s+(?:global\s+ai|ai\s+analyzer)/i,
+    /(?:open|opened|opening|show|view|kholo)\s*(?:the\s*)?(?:global\s+ai(?:\s+feed|\s+analyzer|\s+module|\s+modal|\s+model)?|global\s+intelligence|ai\s+analyzer|analyzer\s+module|analyzer\s+modal|analyzer\s+model|global\s+feed\s+ai|global\s+a|global\s+ai)/i,
     /ai\s+kholo|analyzer\s+kholo/i
   ],
   CLOSE_AI: [
-    /close.*(?:global\s+ai(?:\s+feed|\s+analyzer|\s+module)?|global\s+intelligence|ai\s+analyzer|analyzer\s+module|global\s+feed\s+ai)/i,
-    /hide\s+(?:global\s+ai|ai\s+analyzer)/i,
-    /dismiss\s+(?:global\s+ai|ai\s+analyzer)/i,
+    /(?:close|closed|closing|hide|dismiss|shut|exit|band)\s*(?:the\s*)?(?:global\s+ai(?:\s+feed|\s+analyzer|\s+module|\s+modal|\s+model)?|global\s+intelligence|ai\s+analyzer|analyzer\s+module|analyzer\s+modal|analyzer\s+model|global\s+feed\s+ai|global\s+a|global\s+ai)/i,
     /ai\s+band|analyzer\s+band/i
   ],
+  OPEN_MIND: [
+    /(?:open|opened|opening|show|view|kholo|display|launch)\s*(?:the\s*)?(?:ai\s*mind|neural\s*network|mind\s*page|system\s*mind|ai\s*brain|brain|mind|neural|all\s*agents|agents\s*view|active\s*nodes?|visualizer|neural\s*visualizer)/i,
+    /(?:mind|brain|neural\s*network)\s+kholo/i
+  ],
   OPEN_FILTERS: [
-    /open.*(?:global\s+target\s+filters?|target\s+filters?|filter\s+module|filter\s+panel|filters?|filter\s+option)/i,
-    /show\s+(?:global\s+target\s+filters?|filters?|filter\s+panel)/i,
-    /view\s+(?:global\s+target\s+filters?|filters?)/i,
+    /(?:open|opened|opening|show|view|kholo)\s*(?:the\s*)?(?:global\s+target\s+filters?|target\s+filters?|filter\s+module|filter\s+modal|filter\s+model|filter\s+panel|filters?|filter\s+option|filters\s+modal)/i,
     /filter\s+kholo/i
   ],
   CLOSE_FILTERS: [
-    /close.*(?:global\s+target\s+filters?|target\s+filters?|filter\s+module|filter\s+panel|filters?|filter\s+option|critical\s+option|ital\s+module)/i,
-    /hide\s+(?:global\s+target\s+filters?|filters?|filter\s+panel)/i,
-    /dismiss\s+(?:global\s+target\s+filters?|filters?)/i,
+    /(?:close|closed|closing|hide|dismiss|shut|exit|band)\s*(?:the\s*)?(?:global\s+target\s+filters?|target\s+filters?|filter\s+module|filter\s+modal|filter\s+model|filter\s+panel|filters?|filter\s+option|filters\s+modal|critical\s+option|ital\s+module)/i,
     /filter\s+band/i
   ],
   OPEN_CHAT: [
-    /open.*(?:disaster\s*lens\s*ai|disasterlens\s*ai|disaster\s*lens\s*chat|disasterlens\s*chat|disaster\s*lens|ai\s+chat|chat\s+module|chatbot|chat\s+assistant|assistant|chat)/i,
-    /talk\s+to\s+(?:ai|assistant|disaster\s*lens)/i,
-    /ask\s+(?:ai|assistant|disaster\s*lens)/i,
+    /(?:open|opened|opening|show|view|kholo|talk|ask)\s*(?:to\s*)?(?:disaster\s*lens\s*ai|disasterlens\s*ai|disaster\s*lens\s*chat|disasterlens\s*chat|disaster\s*lens|ai\s+chat|chat\s+module|chatbot|chat\s+assistant|assistant|chat|yahi\s+check|yahi\s+chat|yahi|a\s+h\s+chat)/i,
     /chat\s+kholo/i
   ],
   CLOSE_CHAT: [
-    /close.*(?:disaster\s*lens\s*ai|disasterlens\s*ai|disaster\s*lens\s*chat|disasterlens\s*chat|disaster\s*lens|ai\s+chat|chat\s+module|chatbot|chat\s+assistant|assistant|chat)/i,
-    /hide\s+(?:disaster\s*lens\s*ai|ai\s+chat|chat)/i,
-    /dismiss\s+(?:disaster\s*lens\s*ai|ai\s+chat|chat)/i,
+    /(?:close|closed|closing|hide|dismiss|shut|exit|band)\s*(?:the\s*)?(?:disaster\s*lens\s*ai|disasterlens\s*ai|disaster\s*lens\s*chat|disasterlens\s*chat|disaster\s*lens|ai\s+chat|chat\s+module|chatbot|chat\s+assistant|assistant|chat|yahi\s+check|yahi\s+chat|yahi|a\s+h\s+chat|a\s+h)/i,
     /chat\s+band/i
   ],
-  OPEN_PREDICTION: [
-    /open.*(?:ai\s*risk|risk\s*forecast|prediction|predictive|risk\s*module|risk\s*panel|forecast\s*module|forecast\s*panel|early\s*warning|forecast|voltage\s*on)/i,
-    /show\s+(?:ai\s*risk|prediction|risk\s*forecast|forecast|early\s*warning)/i,
-    /ai\s*risk\s*forecast|risk\s*forecast|open\s*ai\s*risk/i,
-    /prediction\s+kholo|forecast\s+kholo/i
-  ],
   CLOSE_PREDICTION: [
-    /close.*(?:ai\s*risk|risk\s*forecast|prediction|predictive|risk\s*module|risk\s*panel|forecast\s*module|forecast\s*panel|early\s*warning|forecast)/i,
-    /hide\s+(?:ai\s*risk|prediction|risk\s*forecast|forecast)/i,
-    /dismiss\s+(?:ai\s*risk|prediction|risk\s*forecast|forecast)/i,
-    /prediction\s+band|forecast\s+band/i
+    /(?:close|closed|closing|hide|dismiss|band\s*karo|band|shut|off)\s*(?:the\s*)?(?:ai\s*risk|risk\s*forecasting|risk\s*forecast|risk\s*podcast|prediction|predictive|risk\s*module|risk\s*modal|risk\s*model|risk\s*panel|forecast\s*module|forecast\s*panel|forecasting\s*module|early\s*warning|forecast|ai|modal|module|panel|window|air\s*is|air\s*forecast)/i,
+    /(?:close|closed|closing|shut|hide)\s*(?:the\s*)?(?:ai|forecast|forecasting|prediction|modal|module|panel|window|model)/i,
+    /prediction\s+band|forecast\s+band|risk\s+band/i
+  ],
+  OPEN_PREDICTION: [
+    /(?:open|opened|opening|show|view|launch|display|kholo)\s*(?:the\s*)?(?:ai\s*risk|risk\s*forecasting|risk\s*forecast|risk\s*podcast|risk\s*module|risk\s*modal|risk\s*model|risk\s*panel|forecast\s*module|forecast\s*panel|forecasting\s*module|early\s*warning|forecast|predictive|prediction|air\s*is|air\s*forecast|i\s*was\s*forecast|voltage\s*on)/i,
+    /prediction\s+kholo|forecast\s+kholo|risk\s+kholo/i,
+    /(?:ai\s*risk\s*forecast|risk\s*forecast|predictive\s*forecast|early\s*warning\s*forecast)/i
   ],
   PREDICT_DISASTER: [
-    /(?:predict|forecast|early warning|risk assessment|future risk|disaster prediction|predict disaster|predict risk|risk forecast)\s*(?:for|in|at|on)?\s*(.*)/i,
+    /(?:predict|forecast|early warning|risk assessment|future risk|disaster prediction|predict disaster|predict risk|risk forecast|risk podcast|search)\s*(?:for|in|at|on|and\s+search)?\s*(.*)/i,
     /(?:kya.*disaster.*hoga|bhavishya.*khatra|khatra.*batao|prediction.*dikhao)/i
   ],
 
   // View Controls
-  VIEW_3D: [/3d globe|3d clone|globe|3d view|3d mode|switch to globe|which back to 3d|switch globe|switch back to globe|^3d$/i],
-  VIEW_SATELLITE: [/satellite|satelite|sat light|set a leg|set leg|set of the light|set-elect|map view|2d map|satellite view|switch to satellite|switch satellite|satellite mode/i],
-  ZOOM_IN: [/zoom\s+in|zoom\s+closer|closer\s+view|zoom\s+in\s+globe|zoom\s+in\s+map|zoom\s+kar|zoom\s+in\s+kar/i],
-  ZOOM_OUT: [/zoom\s+out|pull\s+back|wider\s+view|zoom\s+out\s+globe|zoom\s+out\s+map|zoom\s+out\s+kar|zoom\s+out\s+yup/i],
+  VIEW_3D: [
+    /(?:switch|change|back|set)?.*(?:3d\s*globe|3d\s*glow|3d\s*clone|3d\s*mode|3d\s*view|3d\s*global|globe\s*view|globe\s*mode|globe|^3d$)/i
+  ],
+  VIEW_SATELLITE: [
+    /(?:switch|change|sweet|set)?.*(?:satellite|satelite|sat\s*light|set\s*light|set-elect|2d\s*map|map\s*view|map\s*mode|satellite\s*mode|satellite\s*view)/i
+  ],
+  ZOOM_IN: [
+    /(?:zoom\s*in|zoom\s*closer|closer\s*view|zoom\s*in\s*globe|zoom\s*in\s*map|zoom\s*kar|zoom\s*in\s*kar)/i
+  ],
+  ZOOM_OUT: [
+    /(?:zoom\s*out|pull\s*back|wider\s*view|zoom\s*wider|zoom\s*out\s*globe|zoom\s*out\s*map|zoom\s*out\s*kar|zoom\s*out\s*yup)/i
+  ],
 
   // Next / Previous Disaster Navigation
   NEXT_DISASTER: [/next disaster|another one|another disaster|select another|another dashboard|another event|next one|agla disaster|next incident|next event|more to.*next|move to.*next|now to.*next|switch to next|skip to next|^next$|^another$/i],
@@ -135,16 +132,23 @@ const PATTERNS = {
   CLEAR_EVENT: [
     /(?:exit|exite|exif|leave|quit)\s*(?:the\s*)?(?:focus|focus\s*mode|focue|focue\s*moare|mode|event|detail|panel|disaster|incident|more)?/i,
     /close\s*(?:the\s*)?(?:focus|focus\s*mode|event|detail|panel|disaster|incident|view|card|this)/i,
-    /clear\s*(?:the\s*)?(?:focus|event|selection|highlight)/i,
+    /clear\s*(?:out)?\s*(?:the\s*)?(?:focus|event|selection|highlight|glow|card)/i,
     /dismiss\s*(?:the\s*)?(?:event|detail|panel)/i,
     /go\s*back|unfocus|back\s*to\s*globe|close\s*this|exit\s*this|^exit$|^close$/i,
     /वापस|बंद करो|फोकस से बाहर/i
   ],
 
+  CLOSE_ALL_MODALS: [
+    /(?:close|closed|hide|dismiss|shut|exit)\s*(?:out\s*)?(?:all|everything|all\s*modals|all\s*panels|all\s*modules|all\s*windows|all\s*sidebars|this)/i,
+    /dismiss\s*(?:all|everything)/i,
+    /hide\s*(?:all|everything|panels|modules)/i,
+    /^(?:close|closed|exit|dismiss|shut\s*down)$/i
+  ],
+
   // Stop & Audio
-  STOP_SPEAKING: [/^(stop|pause|quiet|रुको|stop dristi|be quiet|shut up|shh)[\s.,!]*$/i],
-  MUTE: [/^mute|mute dristi|silence|turn off voice/i],
-  UNMUTE: [/^unmute|unmute dristi|turn on voice/i],
+  STOP_SPEAKING: [/^(stop|pause|quiet|रुको|stop jessica|stop dristi|stop jarvis|be quiet|shut up|shh)[\s.,!]*$/i],
+  MUTE: [/^mute|mute jessica|mute dristi|mute jarvis|silence|turn off voice/i],
+  UNMUTE: [/^unmute|unmute jessica|unmute dristi|unmute jarvis|turn on voice/i],
 
   // Info
   DATETIME: [/what time|what date|what day|current time|current date|today|तारीख|समय/i],
@@ -155,13 +159,56 @@ const PATTERNS = {
   LANG_HI: [/hindi|हिंदी|हिंदी में|speak hindi|switch to hindi/i],
   LANG_GU: [/gujarati|ગુજરાતી|speak gujarati|switch to gujarati/i],
 
+  // Location Specific Disaster & Emergency Queries
+  LOCATION_DISASTER_QUERY: [
+    /(?:what|what's|tell me|show me|are there|is there\s+any|any\s+)?(?:the\s+)?(?:recent\s+|active\s+|current\s+|latest\s+)?(?:disaster\s+risk|disaster\s+forecast|disasters?|incidents?|emergenc(?:y|ies)|events?|alerts?|earthquakes?|floods?|wildfires?|cyclones?|risk|hazards?)\s+(?:in|at|for|around|near|of|happening in|reported in)\s+([A-Za-z\u0900-\u097F\u0A80-\u0AFF\s,]+)/i,
+    /(?:disaster\s+risk|disaster\s+forecast|disasters?|risk|hazards?|emergency|alerts?)\s+(?:in|at|for|around|near|of)\s+([A-Za-z\u0900-\u097F\u0A80-\u0AFF\s,]+)/i,
+    /([A-Za-z\u0900-\u097F\u0A80-\u0AFF\s]+)\s+(?:mein|ma)\s+(?:kya\s+khatra|kya\s+disaster|kya\s+hua|disaster\s+hai|risk\s+hai)/i
+  ],
+
   // Target & Location Locks
   SET_TARGET: [/lock on|target|targetta|target to|set target|lock target|focus on|go to|disasters in|events in|show disasters in|show events in|zoom to|locked to|into the\s+|only target/i],
-  CLEAR_TARGET: [/clear target|remove target|no target|reset view|reset filters|global|worldwide/i],
+  CLEAR_TARGET: [
+    /clear\s*(?:out)?\s*(?:all)?\s*(?:target|targets|highlights?|pins?|glow|globe\s*highlight|globe|map|focus)/i,
+    /clear\s*(?:out)?\s*(?:all)?\s*highlight\s*(?:from|on)?\s*(?:globe|glow|map)?/i,
+    /remove\s*(?:all)?\s*(?:target|targets|highlights?|pins?|locks?)/i,
+    /reset\s*(?:all|view|filters|target|map|globe)/i,
+    /no\s*target|global\s*view|worldwide|clean\s*(?:globe|map)/i
+  ],
 }
 
 export const KNOWN_COORDS = {
+  // Indian Cities & States
+  'sargasan': { lat: 23.1973, lon: 72.6105 },
+  'gandhinagar': { lat: 23.2156, lon: 72.6369 },
+  'ahmedabad': { lat: 23.0225, lon: 72.5714 },
+  'gujarat': { lat: 22.2587, lon: 71.1924 },
+  'surat': { lat: 21.1702, lon: 72.8311 },
+  'vadodara': { lat: 22.3072, lon: 73.1812 },
+  'rajkot': { lat: 22.3039, lon: 70.8022 },
+  'delhi': { lat: 28.6139, lon: 77.2090 },
+  'new delhi': { lat: 28.6139, lon: 77.2090 },
+  'mumbai': { lat: 19.0760, lon: 72.8777 },
+  'bengaluru': { lat: 12.9716, lon: 77.5946 },
+  'bangalore': { lat: 12.9716, lon: 77.5946 },
+  'hyderabad': { lat: 17.3850, lon: 78.4867 },
+  'chennai': { lat: 13.0827, lon: 80.2707 },
+  'kolkata': { lat: 22.5726, lon: 88.3639 },
+  'pune': { lat: 18.5204, lon: 73.8567 },
+  'jaipur': { lat: 26.9124, lon: 75.7873 },
+  'lucknow': { lat: 26.8467, lon: 80.9462 },
+  'chandigarh': { lat: 30.7333, lon: 76.7794 },
+  'kerala': { lat: 10.8505, lon: 76.2711 },
+  'maharashtra': { lat: 19.7515, lon: 75.7139 },
+  'rajasthan': { lat: 27.0238, lon: 74.2179 },
+  'tamil nadu': { lat: 11.1271, lon: 78.6569 },
+  'uttar pradesh': { lat: 26.8467, lon: 80.9462 },
   'india': { lat: 20.5937, lon: 78.9629 },
+
+  // Global Countries & Regions
+  'uk': { lat: 55.3781, lon: -3.4360 },
+  'united kingdom': { lat: 55.3781, lon: -3.4360 },
+  'england': { lat: 52.3555, lon: -1.1743 },
   'united states': { lat: 37.0902, lon: -95.7129 },
   'america': { lat: 37.0902, lon: -95.7129 },
   'usa': { lat: 37.0902, lon: -95.7129 },
@@ -174,6 +221,7 @@ export const KNOWN_COORDS = {
   'colombia': { lat: 4.5709, lon: -74.2973 },
   'columbia': { lat: 4.5709, lon: -74.2973 },
   'japan': { lat: 36.2048, lon: 138.2529 },
+  'tokyo': { lat: 35.6762, lon: 139.6503 },
   'china': { lat: 35.8617, lon: 104.1954 },
   'brazil': { lat: -14.2350, lon: -51.9253 },
   'indonesia': { lat: -0.7893, lon: 113.9213 },
@@ -185,10 +233,12 @@ export const KNOWN_COORDS = {
   'mexico': { lat: 23.6345, lon: -102.5528 },
   'germany': { lat: 51.1657, lon: 10.4515 },
   'france': { lat: 46.2276, lon: 2.2137 },
+  'paris': { lat: 48.8566, lon: 2.3522 },
   'italy': { lat: 41.8719, lon: 12.5674 },
   'spain': { lat: 40.4637, lon: -3.7492 },
   'united kingdom': { lat: 55.3781, lon: -3.4360 },
   'uk': { lat: 55.3781, lon: -3.4360 },
+  'london': { lat: 51.5074, lon: -0.1278 },
   'russia': { lat: 61.5240, lon: 105.3188 },
   'pakistan': { lat: 30.3753, lon: 69.3451 },
   'bangladesh': { lat: 23.6850, lon: 90.3563 },
@@ -197,49 +247,89 @@ export const KNOWN_COORDS = {
   'argentina': { lat: -38.4161, lon: -63.6167 },
   'egypt': { lat: 26.8206, lon: 30.8025 },
   'south africa': { lat: -30.5595, lon: 22.9375 },
-  'delhi': { lat: 28.6139, lon: 77.2090 },
-  'mumbai': { lat: 19.0760, lon: 72.8777 },
-  'tokyo': { lat: 35.6762, lon: 139.6503 },
-  'london': { lat: 51.5074, lon: -0.1278 },
-  'paris': { lat: 48.8566, lon: 2.3522 },
 };
+
+const NON_LOCATION_WORDS = new Set([
+  'management', 'disaster', 'disasters', 'risk', 'risks', 'future', 'warning', 'warnings',
+  'panel', 'panels', 'module', 'modules', 'modal', 'modals', 'model', 'models',
+  'podcast', 'podcasts', 'telemetry', 'forecast', 'forecasts', 'forecasting', 'early',
+  'voltage', 'report', 'reports', 'bulletin', 'bulletins', 'feed', 'feeds', 'ai', 'air',
+  'prediction', 'predictions', 'predict', 'predictive', 'search', 'searching', 'intelligence',
+  'system', 'systems', 'service', 'services', 'dashboard', 'dashboards', 'assistant', 'agent',
+  'emergency', 'emergencies', 'protocol', 'protocols', 'response', 'coordination',
+  'alert', 'alerts', 'incident', 'incidents', 'live', 'weather', 'data', 'details', 'info',
+  'information', 'something', 'anything', 'everything', 'there', 'here', 'now', 'today',
+  'ecast', 'cast', 'aids', 'aid', 'moduel', 'whats', 'what', 'tell', 'show', 'please'
+]);
 
 // Extract location name from a target-setting command
 function extractTargetLocation(text) {
   if (!text) return null
-  const clean = text.replace(/[,.!?]/g, ' ').trim()
+  const clean = text.toLowerCase().replace(/[,.!?]/g, ' ').trim()
 
+  // 1. Match against known global locations
   for (const loc of Object.keys(KNOWN_COORDS)) {
     if (new RegExp(`\\b${loc}\\b`, 'i').test(clean)) {
       return loc.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
     }
   }
 
-  const patterns = [
-    /(?:lock on|lock on the target|target|targetta|target to|set target|focus on|go to|disasters in|events in|show disasters in|show events in|show me|zoom to|locked to|into the|only target)\s+(.+?)[\s.,!?]*$/i,
-    /^(.+?)\s+(?:ko|par|mein|ma|target karo|target set|lock karo)/i,
-  ]
-  for (const p of patterns) {
-    const m = text.match(p)
-    if (m && m[1] && m[1].trim().length > 1) {
-      let cleaned = m[1].trim()
-      cleaned = cleaned.replace(/\b(?:recent\s+disasters?|recent\s+readjusters?|recent\s+vjsters?|disasters?|readjusters?|events?|incidents?|the|in|to|only|highlighted)\b/gi, '').trim()
-      if (cleaned.length > 1) return cleaned
+  // 2. Match against dynamic learned memory
+  if (jessicaLearningService?.learnedLocations) {
+    for (const [locKey, locRecord] of Object.entries(jessicaLearningService.learnedLocations)) {
+      if (new RegExp(`\\b${locKey}\\b`, 'i').test(clean)) {
+        return locRecord.name || locKey.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+      }
     }
   }
+
   return null
 }
 
-// Sanitize extracted location strings to discard noise fragments
+// Sanitize extracted location strings to discard noise fragments - strictly verified geographic locations only
 export function cleanExtractedLocation(raw) {
   if (!raw) return ''
-  let loc = raw.replace(/\b(?:disaster|risk|future|warning|panel|module|in|for|at|the|forecast|early|voltage|on|open|close|show|hide|please|me|report|bulletin|feed|ai|moduel|prediction|predict)\b/gi, ' ').trim()
-  loc = loc.replace(/^[.\s,;:-]+|[.\s,;:-]+$/g, '').trim()
-  // Reject garbage/noise fragments like "ed", "ri", "ok", single letters, non-alpha
-  if (loc.length < 3 || /^(?:ed|ri|an|to|of|is|it|as|ai|on|in|at|by|hi|no|ok|up|tv|id|all)$/i.test(loc)) {
-    return ''
+  const clean = raw.toLowerCase().trim().replace(/^[.,;:!?'"()-]+|[.,;:!?'"()-]+$/g, '')
+
+  // 1. Direct or regex match in known coordinates
+  if (KNOWN_COORDS[clean]) {
+    return clean.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
   }
-  return loc
+  for (const loc of Object.keys(KNOWN_COORDS)) {
+    if (new RegExp(`\\b${loc}\\b`, 'i').test(clean)) {
+      return loc.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+    }
+  }
+
+  // 2. Check dynamic learned location memory
+  if (jessicaLearningService?.learnedLocations?.[clean]) {
+    const locRecord = jessicaLearningService.learnedLocations[clean]
+    return locRecord.name || clean.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+  }
+  if (jessicaLearningService?.learnedLocations) {
+    for (const [locKey, locRecord] of Object.entries(jessicaLearningService.learnedLocations)) {
+      if (new RegExp(`\\b${locKey}\\b`, 'i').test(clean)) {
+        return locRecord.name || locKey.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+      }
+    }
+  }
+
+  // 3. Extract after explicit search / preposition markers and check against known places
+  const searchMatch = clean.match(/\b(?:and\s+search(?:\s+for)?|search\s+for|search|in|at|for|about|near|to)\s+([A-Za-z\u0900-\u097F\u0A80-\u0AFF\s]+)/i)
+  if (searchMatch && searchMatch[1]) {
+    const candidate = searchMatch[1].trim()
+    if (KNOWN_COORDS[candidate]) {
+      return candidate.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+    }
+    for (const loc of Object.keys(KNOWN_COORDS)) {
+      if (new RegExp(`\\b${loc}\\b`, 'i').test(candidate)) {
+        return loc.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+      }
+    }
+  }
+
+  // Non-geographic string rejected - returns empty
+  return ''
 }
 
 // Extract ordinal (1st, 2nd, etc.) from text
@@ -257,7 +347,7 @@ function extractOrdinal(text) {
  */
 export function splitCompoundTranscript(transcript) {
   if (!transcript) return []
-  const rawParts = transcript.split(/\b(?:and\s+then|and|then|also|plus|after\s+that|aur\s+fir|aur|phir|tatha|ane|pachi)\b|[,;]+/i)
+  const rawParts = transcript.split(/\b(?:and\s+then|and(?!\s+search|\s+find|\s+seek|\s+look|\s+filter|\s+set|\s+lock|\s+zoom)|then|also|plus|after\s+that|aur\s+fir|aur(?!\s+khoj|\s+dhoondh|\s+search)|phir|tatha|ane|pachi)\b|[,;]+/i)
   return rawParts
     .map(p => p.trim())
     .filter(p => p.length > 2)
@@ -267,9 +357,21 @@ export function splitCompoundTranscript(transcript) {
  * Single intent detection on an individual chunk of text.
  */
 export async function detectSingleIntent(transcript) {
-  const text = transcript.trim()
+  const normalized = jessicaLearningService.normalizePhonetics(transcript)
+  const text = (normalized || transcript).trim()
   const lower = text.toLowerCase()
   const lang = detectLanguageFromText(text)
+
+  // ── 0. Check Self-Learning Memory Registry ───────────────────────────────
+  const learned = jessicaLearningService.findLearnedIntent(text)
+  if (learned) {
+    return { intent: learned.intent, params: learned.params || {} }
+  }
+
+  // ── Dismiss / Close All Modals & Panels ──────────────────────────────────
+  if (PATTERNS.CLOSE_ALL_MODALS.some(p => p.test(text))) {
+    return { intent: 'CLOSE_ALL_MODALS' }
+  }
 
   // ── Language switch ──────────────────────────────────────────────────────
   if (PATTERNS.LANG_EN.some(p => p.test(text))) return { intent: INTENTS.CHANGE_LANGUAGE, params: { lang: 'en' } }
@@ -323,9 +425,21 @@ export async function detectSingleIntent(transcript) {
   }
 
   // ── View toggle & Zoom ───────────────────────────────────────────────────
-  const zoomPercentMatch = text.match(/(?:zoom|so\s*now|set\s*zoom|zoom\s*level|globe\s*zoom)\s*(?:to\s*)?(\d{1,3})\s*%/i)
-  if (zoomPercentMatch) {
-    const p = parseInt(zoomPercentMatch[1], 10)
+  const zoomInMatch = text.match(/(?:zoom\s+in|zoom\s+closer|closer\s+view|zoom\s+in\s+globe|zoom\s+in\s+map|zoom\s+kar|zoom\s+in\s+kar|zoom\s+more|zoom\s+deep)(?:\s+(?:by\s+)?(\d{1,3})\s*(?:%|percent)?)?/i)
+  if (zoomInMatch) {
+    const p = zoomInMatch[1] ? parseInt(zoomInMatch[1], 10) : null
+    return { intent: INTENTS.ZOOM_IN, params: { percent: p } }
+  }
+
+  const zoomOutMatch = text.match(/(?:zoom\s+out|pull\s+back|wider\s+view|zoom\s+wider|zoom\s+out\s+globe|zoom\s+out\s+map|zoom\s+out\s+kar|zoom\s+out\s+yup|zoom\s+less)(?:\s+(?:by\s+)?(\d{1,3})\s*(?:%|percent)?)?/i)
+  if (zoomOutMatch) {
+    const p = zoomOutMatch[1] ? parseInt(zoomOutMatch[1], 10) : null
+    return { intent: INTENTS.ZOOM_OUT, params: { percent: p } }
+  }
+
+  const genericZoomMatch = text.match(/(?:zoom|set\s+zoom|globe\s+zoom)\s+(?:to\s+|by\s+)?(\d{1,3})\s*(?:%|percent)/i)
+  if (genericZoomMatch) {
+    const p = parseInt(genericZoomMatch[1], 10)
     if (!isNaN(p) && p >= 1 && p <= 100) {
       if (text.toLowerCase().includes('out')) {
         return { intent: INTENTS.ZOOM_OUT, params: { percent: p } }
@@ -334,47 +448,80 @@ export async function detectSingleIntent(transcript) {
     }
   }
 
-  const zoomInMatch = text.match(/(?:zoom\s+in|zoom\s+closer|closer\s+view|zoom\s+in\s+globe|zoom\s+in\s+map|zoom\s+kar|zoom\s+in\s+kar)(?:\s+(?:by\s+)?(\d{1,3})\s*%?)?/i)
-  if (zoomInMatch) {
-    const p = zoomInMatch[1] ? parseInt(zoomInMatch[1], 10) : null
-    return { intent: INTENTS.ZOOM_IN, params: { percent: p } }
-  }
-
-  const zoomOutMatch = text.match(/(?:zoom\s+out|pull\s+back|wider\s+view|zoom\s+out\s+globe|zoom\s+out\s+map|zoom\s+out\s+kar|zoom\s+out\s+yup)(?:\s+(?:by\s+)?(\d{1,3})\s*%?)?/i)
-  if (zoomOutMatch) {
-    const p = zoomOutMatch[1] ? parseInt(zoomOutMatch[1], 10) : null
-    return { intent: INTENTS.ZOOM_OUT, params: { percent: p } }
-  }
-
   if (PATTERNS.VIEW_3D.some(p => p.test(text))) return { intent: INTENTS.VIEW_3D }
   if (PATTERNS.VIEW_SATELLITE.some(p => p.test(text))) return { intent: INTENTS.VIEW_SATELLITE }
 
   // ── Navigation & Panels ──────────────────────────────────────────────────
   if (PATTERNS.OPEN_FEED.some(p => p.test(text))) return { intent: 'OPEN_FEED' }
   if (PATTERNS.CLOSE_FEED.some(p => p.test(text))) return { intent: 'CLOSE_FEED' }
-  if (PATTERNS.OPEN_CHAT.some(p => p.test(text))) return { intent: 'OPEN_CHAT' }
+  if (PATTERNS.OPEN_CHAT.some(p => p.test(text))) {
+    let query = ''
+    const match = text.match(/(?:and\s+search(?:\s+for)?|and\s+ask|and\s+tell(?:\s+me)?|and\s+find|and\s+query|search\s+for|search|about|for|ask|tell\s+me)\s+(.*)/i)
+    if (match && match[1]) {
+      query = match[1].replace(/\b(?:in\s+ai\s+chat|in\s+chat|from\s+ai\s+chat|using\s+ai|please|can\s+you)\b/gi, ' ').trim()
+    }
+    return { intent: 'OPEN_CHAT', params: { query } }
+  }
   if (PATTERNS.CLOSE_CHAT.some(p => p.test(text))) return { intent: 'CLOSE_CHAT' }
   if (PATTERNS.OPEN_AI.some(p => p.test(text))) return { intent: 'OPEN_AI' }
   if (PATTERNS.CLOSE_AI.some(p => p.test(text))) return { intent: 'CLOSE_AI' }
+  if (PATTERNS.OPEN_MIND.some(p => p.test(text))) return { intent: INTENTS.OPEN_MIND }
   if (PATTERNS.OPEN_FILTERS.some(p => p.test(text))) return { intent: 'OPEN_FILTERS' }
   if (PATTERNS.CLOSE_FILTERS.some(p => p.test(text))) return { intent: 'CLOSE_FILTERS' }
+  
+  if (PATTERNS.CLOSE_PREDICTION.some(p => p.test(text))) return { intent: 'CLOSE_PREDICTION' }
+  
   if (PATTERNS.OPEN_PREDICTION.some(p => p.test(text))) {
-    const predictMatch = text.match(PATTERNS.PREDICT_DISASTER[0])
-    const loc = predictMatch && predictMatch[1] ? cleanExtractedLocation(predictMatch[1]) : ''
+    let loc = ''
+    const searchMatch = text.match(/\b(?:and\s+search(?:\s+for)?|search\s+for|search|for|in|at|about|near|to)\s+([A-Za-z\u0900-\u097F\u0A80-\u0AFF\s]+)/i)
+    if (searchMatch && searchMatch[1]) {
+      loc = cleanExtractedLocation(searchMatch[1])
+    }
+    if (!loc) {
+      loc = extractTargetLocation(text)
+    }
     return { intent: 'OPEN_PREDICTION', params: { location: loc } }
   }
-  if (PATTERNS.CLOSE_PREDICTION.some(p => p.test(text))) return { intent: 'CLOSE_PREDICTION' }
 
   // ── Disaster Risk Prediction ─────────────────────────────────────────────
   if (PATTERNS.PREDICT_DISASTER.some(p => p.test(text))) {
-    const predictMatch = text.match(PATTERNS.PREDICT_DISASTER[0])
-    const loc = predictMatch && predictMatch[1] ? cleanExtractedLocation(predictMatch[1]) : ''
+    let loc = ''
+    const searchMatch = text.match(/\b(?:and\s+search(?:\s+for)?|search\s+for|search|for|in|at|about|near|to)\s+([A-Za-z\u0900-\u097F\u0A80-\u0AFF\s]+)/i)
+    if (searchMatch && searchMatch[1]) {
+      loc = cleanExtractedLocation(searchMatch[1])
+    }
+    if (!loc) {
+      loc = extractTargetLocation(text)
+    }
     return { intent: 'PREDICT_DISASTER', params: { location: loc } }
   }
 
   // ── Clear event / Exit Focus ─────────────────────────────────────────────
   if (PATTERNS.CLEAR_EVENT.some(p => p.test(text))) return { intent: INTENTS.CLEAR_EVENT }
   if (PATTERNS.CLEAR_TARGET.some(p => p.test(text))) return { intent: INTENTS.CLEAR_TARGET }
+
+  // ── Location Disaster & Emergency Queries ───────────────────────────────
+  const disasterQueryMatch = PATTERNS.LOCATION_DISASTER_QUERY.some(p => p.test(text))
+  if (disasterQueryMatch) {
+    let loc = ''
+    for (const p of PATTERNS.LOCATION_DISASTER_QUERY) {
+      const m = text.match(p)
+      if (m && m[1]) {
+        loc = cleanExtractedLocation(m[1])
+        if (loc) break
+      }
+    }
+    if (!loc) loc = extractTargetLocation(text)
+    if (loc) {
+      let lat = null, lon = null
+      const locLower = loc.toLowerCase().trim()
+      if (KNOWN_COORDS[locLower]) {
+        lat = KNOWN_COORDS[locLower].lat
+        lon = KNOWN_COORDS[locLower].lon
+      }
+      return { intent: 'LOCATION_DISASTER_QUERY', params: { location: loc, lat, lon } }
+    }
+  }
 
   // ── Target / location ────────────────────────────────────────────────────
   const hasTargetKeyword = PATTERNS.SET_TARGET.some(p => p.test(text))
@@ -384,36 +531,76 @@ export async function detectSingleIntent(transcript) {
     if (location && location.length > 1) return { intent: INTENTS.SET_TARGET, params: { location } }
   }
 
-  // ── Weather ──────────────────────────────────────────────────────────────
+  // ── Weather & Multi-Hazard Disaster Risk Analysis ──────────────────────────
   if (isWeatherQuery) {
     const disasterState = useDisasterStore.getState()
     const dristiState = useDristiStore.getState()
     let weatherLat = null, weatherLon = null, weatherQueryLocation = null
 
-    const locationMatch = text.match(/(?:in|at|for|of)\s+([A-Za-z\u0900-\u097F\u0A80-\u0AFF][A-Za-z\u0900-\u097F\u0A80-\u0AFF\s,]+?)(?:\s*\?|$)/i)
-    if (locationMatch) {
-      weatherQueryLocation = locationMatch[1].trim()
-    } else if (disasterState.activeTarget) {
+    const locationMatch = text.match(/(?:in|at|for|of|around|about)\s+([A-Za-z\u0900-\u097F\u0A80-\u0AFF][A-Za-z\u0900-\u097F\u0A80-\u0AFF\s,]+?)(?:\s*\?|$)/i)
+    if (locationMatch && locationMatch[1]) {
+      weatherQueryLocation = cleanExtractedLocation(locationMatch[1])
+    }
+    if (!weatherQueryLocation) {
+      weatherQueryLocation = extractTargetLocation(text)
+    }
+    if (!weatherQueryLocation && disasterState.activeTarget) {
       weatherQueryLocation = disasterState.activeTarget
-    } else if (dristiState.liveLocation) {
+    } else if (!weatherQueryLocation && dristiState.liveLocation) {
       weatherLat = dristiState.liveLocation.lat
       weatherLon = dristiState.liveLocation.lon
       weatherQueryLocation = dristiState.liveLocation.name
+    }
+
+    if (weatherQueryLocation) {
+      const locLower = weatherQueryLocation.toLowerCase().trim()
+      if (KNOWN_COORDS[locLower]) {
+        weatherLat = KNOWN_COORDS[locLower].lat
+        weatherLon = KNOWN_COORDS[locLower].lon
+      }
     }
 
     return { intent: INTENTS.WEATHER, params: { locationName: weatherQueryLocation, lat: weatherLat, lon: weatherLon } }
   }
 
   // ── Event selection / Highlight ──────────────────────────────────────────
+  const isModuleCommand = /\b(feed|filter|modal|model|module|panel|sidebar|satellite|globe|3d|analyzer|ai|risk|forecast|prediction)\b/i.test(text)
   const hasSelectKeyword = PATTERNS.SELECT_EVENT.some(p => p.test(text))
-  const hasEventKeyword = /\b(event|disaster|incident|alert|one|item|it|channel|life field|live feed|ai seed|ai feed)\b/i.test(text)
-  if (hasSelectKeyword && (hasEventKeyword || text.length < 40)) {
+  const hasExplicitEventKeyword = /\b(disaster|incident|event|alert|earthquake|flood|tsunami|wildfire|cyclone|first\s+one|second\s+one|third\s+one|1st|2nd|3rd)\b/i.test(text)
+  if (!isModuleCommand && hasSelectKeyword && hasExplicitEventKeyword) {
     const idx = extractOrdinal(text)
     return { intent: INTENTS.SELECT_EVENT_N, params: { index: idx, rawText: text } }
   }
 
   // ── Fallthrough to AI ────────────────────────────────────────────────────
   return { intent: INTENTS.AI_QUERY }
+}
+
+// ── Practical Life-Saving Disaster Precautions Generator ──────────────────────
+export function getPrecautionsForHazard(hazardType = '', riskLevel = 'Low', cond = '') {
+  const h = `${hazardType} ${cond}`.toLowerCase()
+  if (h.includes('flood') || h.includes('rain') || h.includes('waterlog') || h.includes('inundation')) {
+    return "Avoid low-lying underpasses, secure ground-floor electrical connections, and monitor municipal water level bulletins."
+  }
+  if (h.includes('cyclone') || h.includes('storm') || h.includes('wind') || h.includes('gust') || h.includes('hurricane')) {
+    return "Fasten rooftop fixtures and loose outdoor objects, stay clear of glass windows, and keep emergency lanterns fully charged."
+  }
+  if (h.includes('heat') || h.includes('temperature') || h.includes('heatwave')) {
+    return "Maintain continuous hydration, avoid direct outdoor sun exposure between 12 PM and 4 PM, and carry electrolytes."
+  }
+  if (h.includes('earthquake') || h.includes('seismic') || h.includes('tremor') || h.includes('quake')) {
+    return "Drop, Cover, and Hold On. Avoid elevators, stay away from brick parapets, and check gas lines for leaks."
+  }
+  if (h.includes('lightning') || h.includes('thunder')) {
+    return "Seek indoor shelter immediately. Never stand under isolated trees, metal masts, or in open ground during lightning."
+  }
+  if (h.includes('fire') || h.includes('wildfire')) {
+    return "Evacuate immediately along marked civil fire escape corridors, seal door vents with damp towels, and wear N95 smoke masks."
+  }
+  if (riskLevel === 'High' || riskLevel === 'Severe') {
+    return "Maintain high alert, keep an emergency 72-hour battery pack and first-aid supplies ready, and monitor official disaster bulletins."
+  }
+  return "Baseline safety protocols in effect. Maintain regular situational awareness."
 }
 
 /**
@@ -500,6 +687,14 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
       disasterStore.setSatelliteMode(true)
       return lang === 'hi' ? "सैटेलाइट मैप व्यू पर स्विच कर रहा हूं।" : "Switching to satellite map view."
 
+    case INTENTS.ZOOM_IN:
+      disasterStore.triggerGlobeZoom({ action: 'ZOOM_IN' })
+      return lang === 'hi' ? "ज़ूम इन कर रहा हूं।" : "Zooming in on the globe."
+
+    case INTENTS.ZOOM_OUT:
+      disasterStore.triggerGlobeZoom({ action: 'ZOOM_OUT' })
+      return lang === 'hi' ? "ज़ूम आउट कर रहा हूं।" : "Zooming out on the globe."
+
     case 'OPEN_FEED':
       disasterStore.setFeedSidebarOpen(true)
       return lang === 'hi' ? "लाइव फीड खोल रहा हूं।" : "Opening the live feed panel."
@@ -529,53 +724,73 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
       return lang === 'hi' ? "प्रेडिक्शन पैनल बंद कर रहा हूं।" : "Closing the risk prediction panel."
     }
 
+    case INTENTS.OPEN_MIND:
+    case 'OPEN_MIND': {
+      // Navigate to AI Mind page using window.location (works from voice service context)
+      if (typeof window !== 'undefined') {
+        window.location.href = '/mind'
+      }
+      return lang === 'hi' ? "AI माइंड न्यूरल नेटवर्क खोल रहा हूं।" : "Opening the AI Mind neural network visualization."
+    }
+
+    case 'CLOSE_ALL_MODALS': {
+      disasterStore.setPredictiveModalOpen(false)
+      disasterStore.setRightSidebarOpen(false)
+      disasterStore.setFeedSidebarOpen(false)
+      disasterStore.setSidebarOpen(false)
+      disasterStore.setChatSidebarOpen(false)
+      disasterStore.clearSelectedEvent()
+      return lang === 'hi' ? "सभी पैनल और मॉडल्स बंद कर दिए।" : "All panels and modals dismissed."
+    }
+
     case 'OPEN_PREDICTION':
     case 'PREDICT_DISASTER': {
-      const cleanLoc = cleanExtractedLocation(params.location)
-      const loc = cleanLoc || disasterStore.activeTarget || 'Gandhinagar'
+      let cleanLoc = params.location ? cleanExtractedLocation(params.location) : ''
+      if (!cleanLoc && params.rawText) {
+        cleanLoc = cleanExtractedLocation(params.rawText)
+      }
       
-      disasterStore.setActiveTarget(loc)
+      const currentTarget = disasterStore.activeTarget
+      const isTargetValid = currentTarget && !NON_LOCATION_WORDS.has(currentTarget.toLowerCase())
+      
+      const loc = cleanLoc || (isTargetValid ? currentTarget : 'Gandhinagar')
+      
+      if (cleanLoc) {
+        disasterStore.setActiveTarget(cleanLoc)
+      }
+      
       disasterStore.setPredictiveModalOpen(true)
       disasterStore.clearSelectedEvent() // Clear background disaster highlight so prediction modal has focus
       
-      const pred = await disasterStore.fetchPrediction(loc)
-      if (pred && pred.location) {
-        if (pred.location.lat != null && pred.location.lon != null) {
-          disasterStore.setTargetCoords({ lat: parseFloat(pred.location.lat), lon: parseFloat(pred.location.lon) })
-        }
-        const score = pred.overallRiskScore || 0
-        const top = pred.primaryThreat?.name || 'Seasonal hazard vector'
-        const alert = pred.alertLabel || 'Normal Baseline'
-        const weatherCond = pred.weatherCondition || 'Observed conditions'
-        const temp = pred.liveTelemetry?.temperature != null ? `${pred.liveTelemetry.temperature}°C` : ''
-        const wind = pred.liveTelemetry?.windGusts != null ? `${pred.liveTelemetry.windGusts} km/h peak winds` : ''
-        const isRaining = pred.liveTelemetry?.isRaining
-        const currentRain = pred.liveTelemetry?.currentRainMm != null ? `${pred.liveTelemetry.currentRainMm} mm active rain` : ''
-
-        let precautions = "Maintain situational readiness, inspect drainage pathways, and follow civil defense updates."
-        const tLower = top.toLowerCase()
-        if (tLower.includes('cyclone') || tLower.includes('storm') || tLower.includes('wind')) {
-          precautions = "Secure loose lightweight fixtures, anchor rooftop items, and clear stormwater drains."
-        } else if (tLower.includes('flood') || tLower.includes('rain') || tLower.includes('precipitation')) {
-          precautions = "Avoid low-lying areas, monitor water runoff channels, and safeguard emergency rations."
-        } else if (tLower.includes('heat') || tLower.includes('fire')) {
-          precautions = "Stay hydrated, minimize direct midday sun exposure, and adhere to local fire bans."
-        } else if (tLower.includes('earthquake') || tLower.includes('seismic')) {
-          precautions = "Keep clear of unreinforced masonry and keep an emergency grab-bag ready."
-        }
-
-        if (lang === 'hi') {
-          return `${pred.location.name} के लिए लाइव मौसम स्थिति: ${weatherCond}। AI डिजास्टर रिस्क स्कोर ${score}% [${alert}] है। मुख्य खतरा ${top} है। ${isRaining ? `वर्तमान में वर्षा दर्ज की गई है। ` : ''}${temp ? `तापमान ${temp} और ${wind} है। ` : ''}सुरक्षा सावधानियां: ${precautions}`
-        }
-        return `AI Risk Forecast for ${pred.location.name}: Live observed weather is ${weatherCond}. Composite hazard risk score is ${score} percent [${alert}]. Primary threat vector is ${top}. ${isRaining ? `Active ground precipitation detected (${currentRain}). ` : ''}${temp ? `Telemetry: ${temp} with ${wind}. ` : ''}Recommended Precautions: ${precautions}`
+      const locLower = loc.toLowerCase().trim()
+      if (KNOWN_COORDS[locLower]) {
+        disasterStore.setTargetCoords(KNOWN_COORDS[locLower])
       }
 
-      return `Analyzing real-time satellite telemetry and flood models for ${loc}. Opening prediction panel.`
+      disasterStore.fetchPrediction(loc).then(pred => {
+        if (pred && pred.location && pred.location.lat != null && pred.location.lon != null) {
+          disasterStore.setTargetCoords({ lat: parseFloat(pred.location.lat), lon: parseFloat(pred.location.lon) })
+        }
+      }).catch(() => {})
+
+      return lang === 'hi'
+        ? `${loc} के लिए AI रिस्क फोरकास्ट खोल रहा हूं।`
+        : `Opening AI Risk Forecast for ${loc}.`
     }
 
-    case 'OPEN_CHAT':
+    case 'OPEN_CHAT': {
       disasterStore.setChatSidebarOpen(true)
+      if (params && params.query) {
+        const cleanQuery = params.query.trim()
+        if (cleanQuery.length > 1) {
+          disasterStore.setPendingChatMessage(cleanQuery)
+          return lang === 'hi'
+            ? `AI चैट खोल कर "${cleanQuery}" सर्च कर रहा हूं।`
+            : `Opening AI Chat and searching "${cleanQuery}".`
+        }
+      }
       return lang === 'hi' ? "AI चैट खोल रहा हूं।" : "Opening the AI chat."
+    }
 
     case 'CLOSE_CHAT':
       disasterStore.setChatSidebarOpen(false)
@@ -624,9 +839,8 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
       
       const title = nextEvent.title?.slice(0, 60) || 'incident'
       const loc = nextEvent.country || nextEvent.city || nextEvent.locationName || 'the targeted area'
-      const priority = nextEvent.priority ? `Priority ${nextEvent.priority}.` : ''
       const feedLabel = isAiFeedActive ? 'Global AI Feed' : 'Live Feed'
-      return `Selected from ${feedLabel} (${nextIdx + 1} of ${allEvents.length}): ${title} in ${loc}. ${priority}`
+      return `Selected from ${feedLabel} (${nextIdx + 1} of ${allEvents.length}): ${title} in ${loc}.`
     }
 
     case 'PREV_DISASTER': {
@@ -700,26 +914,13 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
       const type = (event.type || 'EMERGENCY').toUpperCase()
       const loc = event.country || event.location || event.city || 'the affected zone'
       const prio = event.priority || event.priorityScore || 85
-      const desc = event.description || ''
-
-      let precautions = "Evacuate if instructed by local authorities, stay away from damaged infrastructure, keep an emergency kit ready, and follow official civil defense alerts."
-      const t = `${type} ${title} ${desc}`.toLowerCase()
-      if (t.includes('earthquake')) {
-        precautions = "Drop, Cover, and Hold On. Stay clear of masonry and glass facades. Beware of strong aftershocks, check for gas leaks, and do not use elevators."
-      } else if (t.includes('flood') || t.includes('rain') || t.includes('waterlog')) {
-        precautions = "Move to higher ground immediately. Never walk, swim, or drive through floodwaters. Switch off main electricity supplies if water enters your premises."
-      } else if (t.includes('fire') || t.includes('wildfire')) {
-        precautions = "Evacuate immediately along designated fire escape routes. Close all windows and doors to reduce drafts. Wear N95 masks against toxic smoke inhalation."
-      } else if (t.includes('cyclone') || t.includes('hurricane') || t.includes('storm')) {
-        precautions = "Seek shelter in a reinforced windowless interior room. Board up windows, anchor loose outdoor items, and stockpile 72 hours of water and rations."
-      } else if (t.includes('tsunami')) {
-        precautions = "Immediately move inland and to high ground at least 30 meters above sea level. Never stay on beaches to observe tsunami wave surges."
-      }
+      const timeStr = event.time || event.timestamp ? `[Time: ${event.time || event.timestamp}]` : ''
+      const precaution = getPrecautionsForHazard(type, prio >= 75 ? 'High' : 'Moderate', `${title} ${event.description || ''}`)
 
       if (lang === 'hi') {
-        return `घटना विवरण: ${title} (${loc})। प्राथमिकता स्कोर ${prio}% है। मुख्य सावधानियां: ${precautions}`
+        return `घटना विवरण ${timeStr}: ${title} (${loc})। प्राथमिकता स्कोर ${prio}% है। मुख्य सावधानियां: ${precaution}`
       }
-      return `Incident Detail for ${loc}: ${title}. Priority severity is ${prio} out of 100. Safety Precautions & Mitigation: ${precautions}`
+      return `Incident Detail ${timeStr} for ${loc}: ${title}. Priority severity is ${prio} out of 100. Safety Precautions & Mitigation: ${precaution}`
     }
 
     case INTENTS.ZOOM_IN: {
@@ -737,7 +938,7 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
       if (p != null) {
         return lang === 'hi' ? `ग्लोब को ${p}% ज़ूम आउट कर रहा हूं।` : lang === 'gu' ? `ગ્લોબ ${p}% ઝૂમ આઉટ કરી રહ્યો છું.` : `Zooming out globe by ${p} percent.`
       }
-      return lang === 'hi' ? "ग्लोब ज़ूम आउट कर रहा हूं।" : lang === 'gu' ? "ગ્લોબ ઝૂમ આઉટ કરી રહ્યો છું." : "Zooming out the globe view."
+      return lang === 'hi' ? "ग्लोब ज़ूम आउट कर रहा हूं।" : lang === 'gu' ? "ગ્लोબ ઝૂમ આઉટ કરી રહ્યો છું." : "Zooming out the globe view."
     }
 
     case INTENTS.CLEAR_EVENT:
@@ -804,39 +1005,20 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
       return `Filtered disaster feed to ${params.source}.`
     }
 
-    case 'GET_OPEN_DISASTER_DETAIL': {
-      const selected = disasterStore.selectedEvent
-      if (!selected) {
-        const topEvent = disasterStore.getFilteredEvents()[0] || disasterStore.events[0]
-        if (topEvent) {
-          disasterStore.selectEvent(topEvent)
-          const loc = topEvent.country || topEvent.city || 'Global region'
-          return `No disaster was open, so I opened the top incident: ${topEvent.title} in ${loc}. Priority level ${topEvent.priority || 0}. ${topEvent.description?.slice(0, 160) || ''}`
-        }
-        return "No disaster is currently open on the dashboard. Ask me to highlight any disaster to inspect it."
-      }
-
-      const title = selected.title || 'Selected Disaster'
-      const loc = selected.country || selected.city || selected.locationName || 'the targeted area'
-      const type = selected.type || 'Incident'
-      const priority = selected.priority ? `Priority level ${selected.priority} of 100.` : ''
-      const desc = selected.description ? selected.description.slice(0, 260) : ''
-      const casualties = selected.casualties ? `Reported casualties: ${selected.casualties}.` : ''
-
-      return `Currently inspecting ${type}: ${title} in ${loc}. ${priority} ${casualties} Summary: ${desc}`
-    }
+    case INTENTS.STOP_SPEAKING:
+      return null
 
     case INTENTS.MUTE:
-      dristiStore.setMuted(true)
-      return "I've muted my voice."
+      dristiStore.setIsMuted(true)
+      return "Voice response muted."
 
     case INTENTS.UNMUTE:
-      dristiStore.setMuted(false)
-      return "Voice is back on."
+      dristiStore.setIsMuted(false)
+      return "Voice response unmuted."
 
     case INTENTS.CHANGE_LANGUAGE: {
-      const { lang: newLang } = params
-      dristiStore.setCurrentLanguage(newLang)
+      const newLang = params.lang || 'en'
+      dristiStore.setLanguage(newLang)
       const confirmMsgs = { en: "Switched to English.", hi: "अब मैं हिंदी में बात करूंगा।", gu: "હવે હું ગુજરાતીમાં બોલીશ." }
       return confirmMsgs[newLang] || "Language changed."
     }
@@ -899,6 +1081,77 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
       if (lang === 'hi') return `${location} को टारगेट सेट कर दिया। ज़ूम इन और फ़िल्टर कर रहा हूं।`
       if (lang === 'gu') return `${location} ને ટાર્ગેટ સેટ કર્યું.`
       return `Target locked to ${location}. Zooming in and filtering disasters for ${location}.`
+    }
+
+    case 'LOCATION_DISASTER_QUERY': {
+      let loc = params.location || ''
+      loc = cleanExtractedLocation(loc)
+      if (!loc) loc = disasterStore.activeTarget || 'India'
+
+      // 1. Resolve coordinates & pan dashboard
+      let lat = params.lat, lon = params.lon
+      const locLower = loc.toLowerCase().trim()
+      const KNOWN_COORDS = { 'india': { lat: 20.5937, lon: 78.9629 }, 'usa': { lat: 37.0902, lon: -95.7129 } }
+      if (KNOWN_COORDS[locLower]) {
+        lat = KNOWN_COORDS[locLower].lat
+        lon = KNOWN_COORDS[locLower].lon
+      }
+
+      if (lat == null || lon == null) {
+        const coords = await geocodeLocationName(loc)
+        if (coords) {
+          lat = coords.lat
+          lon = coords.lon
+        }
+      }
+
+      disasterStore.setActiveTarget(loc)
+      if (lat != null && lon != null) {
+        disasterStore.setTargetCoords({ lat: parseFloat(lat), lon: parseFloat(lon) })
+      }
+
+      // 2. Trigger backend targeted scraper in background
+      fetch(`${BACKEND}/api/target-location`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetLocation: loc })
+      }).then(r => r.json()).then(data => {
+        if (data.events?.length > 0) disasterStore.addMultipleEvents(data.events)
+      }).catch(() => {})
+
+      // 3. Scan active verified incidents for this location
+      const allEvents = [...(disasterStore.events || []), ...(disasterStore.aiEvents || [])]
+      const matchingEvents = allEvents.filter(e => {
+        const eLoc = (e.country || e.city || e.state || e.locationName || e.title || '').toLowerCase()
+        return eLoc.includes(locLower) || locLower.includes(eLoc)
+      })
+
+      if (matchingEvents.length > 0) {
+        const topEvent = matchingEvents[0]
+        disasterStore.selectEvent(topEvent)
+        const p = topEvent.priority || 80
+        const type = (topEvent.type || 'EMERGENCY').toUpperCase()
+        const timeInfo = topEvent.time || topEvent.timestamp ? `Reported: ${topEvent.time || topEvent.timestamp}` : 'Recently active'
+        const precaution = getPrecautionsForHazard(type, p >= 75 ? 'High' : 'Moderate', topEvent.title)
+
+        if (lang === 'hi') {
+          return `${loc} में ${matchingEvents.length} सक्रिय आपदा अलर्ट मिले [${timeInfo}]। मुख्य अलर्ट: [${type}] ${topEvent.title} (प्राथमिकता ${p}%)। सुरक्षा सावधानी: ${precaution}`
+        }
+        return `Found ${matchingEvents.length} active emergency alert(s) in ${loc} [${timeInfo}]. Top incident: [${type}] ${topEvent.title} with priority severity ${p}%. Precaution: ${precaution}`
+      }
+
+      // If no active events in database, fetch real-time early warning predictive risk score
+      const pred = await disasterStore.fetchPrediction(loc, { lat, lon })
+      const score = pred?.overallRiskScore || 12
+      const alert = pred?.alertLabel || 'Nominal Baseline'
+      const cond = pred?.weatherCondition || 'Observed normal weather'
+      const threat = pred?.primaryThreat?.name || 'Seasonal climate vector'
+      const timeHorizon = 'Forecast active for next 24 to 72 hours'
+      const precaution = getPrecautionsForHazard(threat, score > 50 ? 'High' : 'Low', cond)
+
+      if (lang === 'hi') {
+        return `${loc} में वर्तमान में कोई सक्रिय आपातकालीन आपदा नहीं है। AI पूर्व चेतावनी जोखिम: [${score}% - ${alert}] (${timeHorizon})। मुख्य कारक: ${threat}। सुरक्षा सलाह: ${precaution}`
+      }
+      return `Target set to ${loc}. No active disaster emergencies currently reported in this zone. AI Early Warning Model (${timeHorizon}): Risk index is ${score}% [${alert}]. Primary factor: ${threat} with ${cond}. Recommended Precaution: ${precaution}`
     }
 
     case INTENTS.SELECT_EVENT_N: {
@@ -965,27 +1218,108 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
       try {
         dristiStore.setIsFetchingWeather(true)
         let lat = params.lat, lon = params.lon
+        let locName = params.locationName || 'the targeted region'
 
         if ((lat == null || lon == null) && params.locationName) {
-          const coords = await geocodeLocationName(params.locationName)
-          if (coords) { lat = coords.lat; lon = coords.lon }
+          const locLower = params.locationName.toLowerCase().trim()
+          const KNOWN_COORDS = { 'india': { lat: 20.5937, lon: 78.9629 } }
+          if (KNOWN_COORDS[locLower]) {
+            lat = KNOWN_COORDS[locLower].lat
+            lon = KNOWN_COORDS[locLower].lon
+            locName = params.locationName
+          } else {
+            const coords = await geocodeLocationName(params.locationName)
+            if (coords) { 
+              lat = coords.lat
+              lon = coords.lon 
+              locName = coords.name || params.locationName
+            }
+          }
         }
 
         if (lat == null || lon == null) {
           dristiStore.setIsFetchingWeather(false)
-          if (lang === 'hi') return "स्थान निर्धारित नहीं हो सका। कृपया स्थान का नाम बताएं।"
-          if (lang === 'gu') return "સ્થાન નક્કી કરી શક્યો નહીં. કૃપા કરીને સ્થળ જણાવો."
-          return "I couldn't determine the location. Please specify a city or country name."
+          if (lang === 'hi') return "स्थान निर्धारित नहीं हो सका। कृपया किसी शहर या राज्य का नाम बताएं।"
+          if (lang === 'gu') return "સ્થાન નક્કી કરી શક્યો નહીં. કૃપા કરીને શહેર કે રાજ્ય જણાવો."
+          return "I couldn't determine the location. Please specify a city or state name."
         }
 
+        // 1. Pan the dashboard globe/map to the city/state
+        disasterStore.setActiveTarget(locName)
+        disasterStore.setTargetCoords({ lat: parseFloat(lat), lon: parseFloat(lon) })
+
+        // 2. Fetch live Open-Meteo weather telemetry (100% authentic ground truth)
         const weather = await fetchWeatherForLocation(lat, lon)
-        dristiStore.setCurrentWeather(weather, weather.location)
-        return weatherToSpeech(weather, lang)
+        dristiStore.setCurrentWeather(weather, locName)
+
+        // 3. Multi-Hazard Disaster Risk Assessment & Precautions
+        const temp = weather.temperature != null ? Math.round(weather.temperature) : null
+        const cond = weather.weatherDescription || 'Clear'
+        const wind = weather.windSpeed != null ? Math.round(weather.windSpeed) : 0
+        const gust = weather.windGusts != null ? Math.round(weather.windGusts) : wind
+        const rain = weather.precipitation != null ? weather.precipitation : 0
+        const humidity = weather.humidity != null ? weather.humidity : null
+
+        // Check active incident alerts in disaster store near this region
+        const allIncidents = [...(disasterStore.events || []), ...(disasterStore.aiEvents || [])]
+        const locLower = locName.toLowerCase()
+        const activeLocalAlerts = allIncidents.filter(e => {
+          const eLoc = (e.country || e.city || e.locationName || e.title || '').toLowerCase()
+          return eLoc.includes(locLower) || locLower.includes(eLoc)
+        })
+
+        // Assess multi-hazard risk
+        let hazardDetails = []
+        let riskLevel = 'Low'
+
+        if (rain > 15 || cond.toLowerCase().includes('heavy rain') || cond.toLowerCase().includes('flood')) {
+          riskLevel = 'High'
+          hazardDetails.push(`Elevated urban flood & waterlogging alert (${rain}mm rain)`)
+        } else if (rain > 2 || cond.toLowerCase().includes('rain')) {
+          hazardDetails.push(`Moderate precipitation (${rain}mm)`)
+        }
+
+        if (gust > 65 || wind > 45 || cond.toLowerCase().includes('storm') || cond.toLowerCase().includes('cyclone')) {
+          riskLevel = 'Severe'
+          hazardDetails.push(`High wind & storm vector (${gust} km/h gusts)`)
+        } else if (wind > 30) {
+          hazardDetails.push(`Breezy conditions (${wind} km/h winds)`)
+        }
+
+        if (temp != null && temp >= 42) {
+          riskLevel = riskLevel === 'Low' ? 'Moderate' : riskLevel
+          hazardDetails.push(`Extreme heatwave advisory (${temp}°C)`)
+        }
+
+        if (activeLocalAlerts.length > 0) {
+          riskLevel = 'High'
+          hazardDetails.push(`${activeLocalAlerts.length} active emergency alert${activeLocalAlerts.length > 1 ? 's' : ''} reported`)
+        }
+
+        const timeStr = weather.timestamp ? weather.timestamp.replace('T', ' at ') : 'Live'
+        const riskSummary = hazardDetails.length > 0 
+          ? hazardDetails.join('. ') 
+          : 'Nominal baseline weather with no active catastrophic hazards.'
+
+        let primaryHazard = ''
+        if (rain > 5) primaryHazard = 'flood'
+        else if (gust > 50 || wind > 40) primaryHazard = 'cyclone'
+        else if (temp != null && temp >= 40) primaryHazard = 'heatwave'
+
+        const precaution = getPrecautionsForHazard(primaryHazard, riskLevel, cond)
+
+        if (lang === 'hi') {
+          return `${locName} में लाइव मौसम [${timeStr}]: ${temp != null ? `${temp}°C` : ''} ${cond}। हवा की गति ${wind} km/h। आपदा जोखिम: [${riskLevel}] — ${riskSummary}। सुरक्षा सावधानी: ${precaution}`
+        }
+        if (lang === 'gu') {
+          return `${locName} માં તાપમાન [${timeStr}] ${temp != null ? `${temp}°C` : ''} ${cond} છે. આપત્તિ જોખમ: [${riskLevel}] — ${riskSummary}. સાવચેતી: ${precaution}`
+        }
+
+        return `Weather in ${locName} [Observed ${timeStr}]: ${temp != null ? `${temp}°C` : ''} with ${cond}, winds at ${wind} km/h${humidity ? ` and ${humidity}% humidity` : ''}. Disaster Risk: [${riskLevel} Risk] — ${riskSummary}. Actionable Precaution: ${precaution}`
       } catch (e) {
         dristiStore.setIsFetchingWeather(false)
-        if (lang === 'hi') return "अभी मौसम की जानकारी नहीं मिल पाई।"
-        if (lang === 'gu') return "અત્યારે હવામાનની માહિતી મળી ન શકી."
-        return "I couldn't retrieve the weather information right now."
+        if (lang === 'hi') return "अभी मौसम और आपदा जोखिम की जानकारी नहीं मिल पाई।"
+        return "I couldn't retrieve the weather and risk data for that location right now."
       }
     }
 

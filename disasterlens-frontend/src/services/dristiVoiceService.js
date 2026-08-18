@@ -12,6 +12,7 @@ import { useDristiStore, VOICE_STATES, LANGUAGES } from '../store/useDristiStore
 import { useDisasterStore } from '../store/useDisasterStore'
 import { detectMultiIntents, executeMultiIntents, detectIntent, executeIntent, INTENTS, KNOWN_COORDS } from './dristiIntentService'
 import { buildVoiceContext, detectLanguageFromText, geocodeLocationName } from './dristiContextService'
+import { jessicaLearningService } from './dristiLearningService'
 
 const BACKEND = 'http://127.0.0.1:3005'
 const STT_WS_URL = 'ws://127.0.0.1:5001/listen'
@@ -27,6 +28,16 @@ class DristiVoiceEngine {
 
     this.isCommandListening = false
     this.abortAI = null
+    this.isSpeaking = false
+    this._isStarting = false
+    this._isRecognitionRunning = false
+    this._stoppingRecognition = false
+    this._commandDebounceTimer = null
+    
+    // Live Audio Analyzer for Real-time Visualizer Reactivity
+    this.analyser = null
+    this.dataArray = null
+    this.currentAudioLevel = 0
     
     // Silence detection for VAD
     this.silenceThreshold = 0.007
@@ -130,6 +141,12 @@ class DristiVoiceEngine {
       const actualSampleRate = this.audioContext.sampleRate
       const source = this.audioContext.createMediaStreamSource(this.mediaStream)
       
+      this.analyser = this.audioContext.createAnalyser()
+      this.analyser.fftSize = 64
+      this.analyser.smoothingTimeConstant = 0.4
+      source.connect(this.analyser)
+      this.dataArray = new Uint8Array(this.analyser.frequencyBinCount)
+
       this.scriptProcessor = this.audioContext.createScriptProcessor(4096, 1, 1)
       this.lastProcessTime = Date.now()
       this.hasSpoken = false
@@ -146,6 +163,7 @@ class DristiVoiceEngine {
           sumSquares += inputData[i] * inputData[i]
         }
         const rms = Math.sqrt(sumSquares / inputData.length)
+        this.currentAudioLevel = Math.min(1.0, rms * 8.0)
         
         // VAD logic ONLY while actively recording a command
         if (this.isCommandListening) {
@@ -208,6 +226,10 @@ class DristiVoiceEngine {
   }
 
   _cleanupAudioCapture() {
+    if (this.analyser) {
+      try { this.analyser.disconnect() } catch {}
+      this.analyser = null
+    }
     if (this.scriptProcessor) {
       this.scriptProcessor.disconnect()
       this.scriptProcessor = null
@@ -217,109 +239,179 @@ class DristiVoiceEngine {
     }
   }
 
+  getLiveAudioLevel() {
+    const state = this.store.voiceState
+    // 1. AI is speaking -> compute speech cadence wave
+    if (state === VOICE_STATES.SPEAKING || (typeof window !== 'undefined' && window.speechSynthesis && window.speechSynthesis.speaking)) {
+      const t = Date.now() * 0.006
+      const rhythm = Math.sin(t * 3.2) * 0.35 + Math.sin(t * 6.8) * 0.25 + Math.cos(t * 1.5) * 0.2
+      return Math.max(0.12, Math.min(1.0, 0.45 + rhythm * 0.5))
+    }
+    // 2. User mic audio
+    if (this.analyser && this.dataArray) {
+      try {
+        this.analyser.getByteFrequencyData(this.dataArray)
+        let sum = 0
+        for (let i = 0; i < this.dataArray.length; i++) {
+          sum += this.dataArray[i]
+        }
+        const avg = sum / (this.dataArray.length * 255)
+        return Math.min(1.0, Math.max(this.currentAudioLevel || 0, avg * 3.2))
+      } catch {
+        return this.currentAudioLevel || 0
+      }
+    }
+    return this.currentAudioLevel || 0
+  }
+
   _startBrowserSpeechRecognition() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!SpeechRecognition) {
-      console.warn('[Dristi] Web Speech API not supported in this browser.')
-      return
-    }
+    if (!SpeechRecognition) return
+    if (this._isStarting || this.isSpeaking) return
+    this._isStarting = true
 
     if (this.recognition) {
       try { 
         this._stoppingRecognition = true
+        this.recognition.onstart = null
+        this.recognition.onresult = null
+        this.recognition.onerror = null
+        this.recognition.onend = null
         this.recognition.abort() 
       } catch {}
       this.recognition = null
     }
 
-    try {
-      this._stoppingRecognition = false
-      const recognition = new SpeechRecognition()
-      recognition.continuous = true
-      recognition.interimResults = true
-      recognition.lang = 'en-US'
+    setTimeout(() => {
+      try {
+        this._stoppingRecognition = false
+        const recognition = new SpeechRecognition()
+        recognition.continuous = true
+        recognition.interimResults = true
+        recognition.lang = 'en-US'
 
-      recognition.onstart = () => {
-        console.log('[Dristi] 🎙️ Speech recognition engine is LIVE and listening for "Jarvis" / "Dristi".')
-      }
+        recognition.onstart = () => {
+          this._isStarting = false
+          this._isRecognitionRunning = true
+          console.log('[Jessica] 🎙️ Speech recognition engine is LIVE and listening for "Jessica".')
+        }
 
-      recognition.onresult = (event) => {
-        const { isEnabled, isMuted, voiceState } = this.store
-        if (!isEnabled || isMuted || voiceState === VOICE_STATES.SPEAKING) return
+        recognition.onresult = (event) => {
+          const { isEnabled, isMuted } = this.store
+          if (!isEnabled || isMuted) return
 
-        let interim = ''
-        let final = ''
-
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          const trans = event.results[i][0].transcript
-          if (event.results[i].isFinal) {
-            final += trans
-          } else {
-            interim += trans
+          // 1. Ignore mic input while Jessica is processing or speaking her response
+          if (this.isSpeaking || this._isProcessingCommand || this.store.voiceState === VOICE_STATES.SPEAKING || this.store.voiceState === VOICE_STATES.PROCESSING) {
+            return
           }
-        }
 
-        const rawText = (final || interim).toLowerCase().trim()
-        if (rawText) {
-          console.log('[Dristi Heard]:', rawText)
-        }
+          let interim = ''
+          let final = ''
 
-        // Broad wake word checks
-        const wakeAliases = [
-          'jarvis', 'jarvez', 'jarv', 'travis', 'javis', 'harvest', 'service', 
-          'dristi', 'drishti', 'christie', 'tristy', 'drity', 'charles'
-        ]
-        const hasWakeWord = wakeAliases.some(alias => rawText.includes(alias))
-
-        if (hasWakeWord) {
-          if (voiceState !== VOICE_STATES.SPEAKING && voiceState !== VOICE_STATES.PROCESSING && !this.isCommandListening) {
-            console.log('[Dristi] 🔥 WAKE WORD TRIGGERED via speech recognition:', rawText)
-            this._onWakeDetected(false)
-            
-            // Check if there is an immediate inline command (e.g. "jarvis switch to satellite mode")
-            let cleanCommand = rawText
-            wakeAliases.forEach(alias => {
-              cleanCommand = cleanCommand.replace(new RegExp(alias, 'gi'), '')
-            })
-            cleanCommand = cleanCommand.replace(/hey\s+/gi, '').trim()
-
-            if (cleanCommand.length > 2) {
-              setTimeout(() => {
-                this._onTranscriptReceived(cleanCommand)
-              }, 400)
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            const trans = event.results[i][0].transcript
+            if (event.results[i].isFinal) {
+              final += trans
+            } else {
+              interim += trans
             }
           }
-        } else if (this.isCommandListening && final.length > 1) {
-          this.store.setTranscript(rawText)
-          this._onTranscriptReceived(final)
-        }
-      }
 
-      recognition.onerror = (e) => {
-        if (e.error !== 'no-speech' && e.error !== 'aborted') {
-          console.warn('[Dristi] Speech recognition error:', e.error)
-        }
-      }
+          const rawText = (final || interim).toLowerCase().trim()
+          if (!rawText) return
 
-      recognition.onend = () => {
-        if (this.store.isEnabled && this.store.isWakeWordArmed && !this._stoppingRecognition) {
-          setTimeout(() => {
-            try { recognition.start() } catch {}
-          }, 300)
-        }
-      }
+          console.log('[Jessica Heard]:', rawText)
 
-      recognition.start()
-      this.recognition = recognition
-    } catch (err) {
-      console.warn('[Dristi] Could not start browser speech recognition:', err)
-    }
+          const wakeAliases = [
+            'jessica', 'jesica', 'jess', 'jessika', 'jasica', 'jessy', 'jessie', 
+            'hey jessica', 'ok jessica', 'hi jessica', 'hello jessica',
+            'dristi', 'drishti', 'jarvis', 'jarvez'
+          ]
+
+          // Check if speech contains wake word
+          const hasWakeWord = wakeAliases.some(alias => rawText.includes(alias))
+
+          // 2. Extract clean command by stripping any wake word or greeting prefixes
+          let commandText = rawText
+          wakeAliases.forEach(alias => {
+            commandText = commandText.replace(new RegExp(`\\b${alias}\\b`, 'gi'), ' ')
+          })
+          commandText = commandText.replace(/^(hey|hi|hello|ok|please)\s+/gi, '').replace(/\s+/g, ' ').trim()
+
+          // 3. If wake word was detected and we weren't listening for a command yet:
+          if (hasWakeWord && !this.isCommandListening && this.store.voiceState !== VOICE_STATES.LISTENING) {
+            console.log('[Jessica] 🔥 WAKE WORD TRIGGERED:', rawText)
+            this._onWakeDetected(false)
+          }
+
+          // 4. If command text is available, trigger execution when complete:
+          const isListening = this.isCommandListening || this.store.voiceState === VOICE_STATES.LISTENING
+          if (commandText.length > 1 && (isListening || hasWakeWord)) {
+            this.store.setTranscript(commandText)
+
+            const SINGLE_DANGLING_FRAGMENTS = new Set([
+              'open', 'close', 'switch', 'the', 'a', 'an', 'to', 'for', 'in', 'at', 
+              'what', 'tell', 'show', 'hide', 'open the', 'close the', 'switch to', 
+              'tell me', 'show me', 'what is', 'what is the', "what's the"
+            ])
+            const isIncompleteVerb = SINGLE_DANGLING_FRAGMENTS.has(commandText.trim().toLowerCase())
+
+            // If Chrome produced finalized text and it's not a dangling verb, execute immediately!
+            if (final.length > 1 && !isIncompleteVerb) {
+              if (this._commandDebounceTimer) {
+                clearTimeout(this._commandDebounceTimer)
+                this._commandDebounceTimer = null
+              }
+              this._onTranscriptReceived(commandText)
+              return
+            }
+
+            // Natural silence debounce (850ms) to allow user to complete entire sentence naturally
+            if (this._commandDebounceTimer) clearTimeout(this._commandDebounceTimer)
+            this._commandDebounceTimer = setTimeout(() => {
+              this._commandDebounceTimer = null
+              if (!this._isProcessingCommand && commandText.length > 1 && !isIncompleteVerb) {
+                console.log('[Jessica] ⚡ Executing full statement:', commandText)
+                this._onTranscriptReceived(commandText)
+              }
+            }, 850)
+          }
+        }
+
+        recognition.onerror = (e) => {
+          this._isStarting = false
+          this._isRecognitionRunning = false
+          if (e.error !== 'no-speech' && e.error !== 'aborted') {
+            console.warn('[Jessica] Speech recognition error:', e.error)
+          }
+          if (this.store.isEnabled && this.store.isWakeWordArmed && !this._stoppingRecognition && !this.isSpeaking) {
+            setTimeout(() => this._startBrowserSpeechRecognition(), 300)
+          }
+        }
+
+        recognition.onend = () => {
+          this._isStarting = false
+          this._isRecognitionRunning = false
+          if (this.store.isEnabled && this.store.isWakeWordArmed && !this._stoppingRecognition && !this.isSpeaking) {
+            setTimeout(() => this._startBrowserSpeechRecognition(), 200)
+          }
+        }
+
+        recognition.start()
+        this.recognition = recognition
+      } catch (err) {
+        this._isStarting = false
+        this._isRecognitionRunning = false
+      }
+    }, 60)
   }
 
   _onWakeDetected(manual = false) {
     const { isEnabled, voiceState } = this.store
     if (!isEnabled) return
-    if (this.isCommandListening && voiceState === VOICE_STATES.LISTENING) return
+    
+    // Stop any active speech before listening for new command
+    this.stopSpeaking()
 
     this.isCommandListening = true
     this.hasSpoken = false
@@ -331,16 +423,16 @@ class DristiVoiceEngine {
     }
     
     this.store.setVoiceState(VOICE_STATES.LISTENING)
-    this.store.setTranscript("Listening...")
-    this.stopSpeaking()
+    this.store.setTranscript("Listening for command...")
     
-    // Play subtle wake chime
-    this._playTone(880, 0.08, 150)
+    // Play clear wake chime tone
+    this._playTone(987.77, 0.1, 120) // B5
+    setTimeout(() => this._playTone(1318.51, 0.08, 160), 100) // E6 harmonious chime
     
     // 12 second maximum safety window for long/compound statements
     if (this._listenSafetyTimeout) clearTimeout(this._listenSafetyTimeout)
     this._listenSafetyTimeout = setTimeout(() => {
-      if (this.isCommandListening) {
+      if (this.isCommandListening || this.store.voiceState === VOICE_STATES.LISTENING) {
         this._endCommandRecording()
       }
     }, 12000)
@@ -350,14 +442,26 @@ class DristiVoiceEngine {
     if (!this.isCommandListening) return
     this.isCommandListening = false
     if (this._listenSafetyTimeout) clearTimeout(this._listenSafetyTimeout)
-    this.store.setVoiceState(VOICE_STATES.PROCESSING)
-    this.store.setTranscript("Processing...")
-    if (this.sttSocket && this.sttSocket.readyState === WebSocket.OPEN) {
-      this.sttSocket.send("end_command")
+    
+    const currentText = (this.store.transcript || '').trim()
+    if (currentText.length > 1 && 
+        currentText.toLowerCase() !== 'listening for command...' && 
+        currentText.toLowerCase() !== 'processing command...') {
+      this._onTranscriptReceived(currentText)
+    } else {
+      this.store.setVoiceState(VOICE_STATES.IDLE)
+      this.store.setTranscript('')
     }
   }
 
   async _onTranscriptReceived(transcript) {
+    if (this._isProcessingCommand) return
+    this._isProcessingCommand = true
+
+    if (this._commandDebounceTimer) {
+      clearTimeout(this._commandDebounceTimer)
+      this._commandDebounceTimer = null
+    }
     this.isCommandListening = false
     if (this._listenSafetyTimeout) clearTimeout(this._listenSafetyTimeout)
     this.store.setVoiceState(VOICE_STATES.PROCESSING)
@@ -366,18 +470,22 @@ class DristiVoiceEngine {
     let finalTranscript = transcript
 
     if (!finalTranscript || finalTranscript.trim().length < 2) {
-      // The user woke up Dristi but didn't say anything.
-      // Trigger the autonomous greeting and summary as requested.
-      finalTranscript = "Hello Dristi. Please greet me and tell me the total number of disaster incidents currently on the dashboard, and ask how you can help."
+      finalTranscript = "Hello Jessica. Please greet me, provide a quick summary of active disasters on the dashboard, and ask how you can help."
     }
 
     this.store.setFinalTranscript(finalTranscript)
     this.store.setTranscript(finalTranscript)
-    await this._processCommand(finalTranscript)
+    
+    try {
+      await this._processCommand(finalTranscript)
+    } finally {
+      this._isProcessingCommand = false
+    }
   }
 
   async _processCommand(transcript) {
     this.store.addConversationTurn('user', transcript, true)
+    this._lastVoiceTranscript = transcript
 
     // Auto-detect language
     const detectedLang = detectLanguageFromText(transcript)
@@ -392,6 +500,7 @@ class DristiVoiceEngine {
       
       if (intents.some(i => i.intent === INTENTS.STOP_SPEAKING)) {
         this.stopSpeaking()
+        this.isCommandListening = false
         this.store.setVoiceState(VOICE_STATES.IDLE)
         return
       }
@@ -402,21 +511,28 @@ class DristiVoiceEngine {
         if (response) {
           this.store.addConversationTurn('assistant', response, true)
           this.store.setLastResponse(response)
-          this.speak(response, lang)
+          jessicaLearningService.recordQuery(transcript, actionable[0].intent, response)
+          await this.speak(response, lang)
+        } else {
+          this.isCommandListening = false
+          this.store.setVoiceState(VOICE_STATES.IDLE)
         }
-        this.store.setVoiceState(VOICE_STATES.IDLE)
         return
       }
 
       await this._streamAIResponse(transcript, lang)
 
     } catch (e) {
-      console.error('[Dristi] Command processing error:', e)
+      console.error('[Jessica] Command processing error:', e)
       const errMsg = lang === 'hi' ? 'कुछ गड़बड़ हो गई।' : lang === 'gu' ? 'કોઈ ભૂલ આવી.' : 'Something went wrong. Please try again.'
       this.store.addConversationTurn('assistant', errMsg, true)
       this.store.setLastResponse(errMsg)
-      this.speak(errMsg, lang)
-      this.store.setVoiceState(VOICE_STATES.IDLE)
+      await this.speak(errMsg, lang)
+    } finally {
+      this.isCommandListening = false
+      if (!this.isSpeaking) {
+        this.store.setVoiceState(VOICE_STATES.IDLE)
+      }
     }
   }
 
@@ -496,17 +612,20 @@ class DristiVoiceEngine {
 
         this.store.addConversationTurn('assistant', cleanText, true)
         this.store.setLastResponse(cleanText)
-        this.speak(cleanText, lang)
+        await this.speak(cleanText, lang)
       }
     } catch (e) {
       this.store.setIsStreaming(false)
       const errMsg = lang === 'hi' ? 'AI से जुड़ने में समस्या हुई।' : lang === 'gu' ? 'AI સાથે જોડાવામાં સમસ્યા.' : 'Could not connect to the AI.'
       this.store.addConversationTurn('assistant', errMsg, true)
       this.store.setLastResponse(errMsg)
-      this.speak(errMsg, lang)
+      await this.speak(errMsg, lang)
+    } finally {
+      this.isCommandListening = false
+      if (!this.isSpeaking) {
+        this.store.setVoiceState(VOICE_STATES.IDLE)
+      }
     }
-
-    this.store.setVoiceState(VOICE_STATES.IDLE)
   }
 
   _executeAction(type, payload) {
@@ -520,19 +639,30 @@ class DristiVoiceEngine {
       switch(actionType) {
         case 'SET_TARGET':
         case 'FOCUS_LOCATION':
-        case 'LOCK_TARGET':
-          if (payload) {
+        case 'LOCK_TARGET': {
+          let targetLocation = payload;
+          if (this._lastVoiceTranscript) {
+            const transcriptLower = this._lastVoiceTranscript.toLowerCase();
+            for (const loc of Object.keys(KNOWN_COORDS)) {
+              if (new RegExp(`\\b${loc}\\b`, 'i').test(transcriptLower)) {
+                targetLocation = loc.charAt(0).toUpperCase() + loc.slice(1);
+                break;
+              }
+            }
+          }
+
+          if (targetLocation) {
             disasterStore.clearSelectedEvent();
-            disasterStore.setActiveTarget(payload);
-            disasterStore.setFilter('searchText', payload);
+            disasterStore.setActiveTarget(targetLocation);
+            disasterStore.setFilter('searchText', targetLocation);
             disasterStore.setIsScanningTarget(true);
 
-            const locKey = payload.toLowerCase();
+            const locKey = targetLocation.toLowerCase();
             if (KNOWN_COORDS[locKey]) {
               disasterStore.setTargetCoords(KNOWN_COORDS[locKey]);
             }
             
-            geocodeLocationName(payload).then(coords => {
+            geocodeLocationName(targetLocation).then(coords => {
               if (coords) {
                 disasterStore.setTargetCoords(coords);
               }
@@ -542,14 +672,21 @@ class DristiVoiceEngine {
             fetch('/api/target-location', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ targetLocation: payload })
+              body: JSON.stringify({ targetLocation })
             }).catch(() => {});
           }
           break;
+        }
           
         case 'CLEAR_TARGET':
         case 'RESET_VIEW':
         case 'RESET_FILTERS':
+        case 'CLEAR_ALL_HIGHLIGHTS':
+        case 'CLEAR_OUT_HIGHLIGHT':
+        case 'CLEAR_HIGHLIGHTS':
+          disasterStore.clearSelectedEvent();
+          disasterStore.setActiveTarget('');
+          disasterStore.setTargetCoords(null);
           disasterStore.resetFilters();
           fetch('/api/target-location', {
             method: 'POST',
@@ -605,6 +742,56 @@ class DristiVoiceEngine {
         case 'HIDE_CHAT':
           disasterStore.setChatSidebarOpen(false);
           break;
+
+        case 'CLOSE_ALL':
+        case 'CLOSE_ALL_MODALS':
+        case 'DISMISS_ALL':
+          disasterStore.setPredictiveModalOpen(false);
+          disasterStore.setRightSidebarOpen(false);
+          disasterStore.setFeedSidebarOpen(false);
+          disasterStore.setSidebarOpen(false);
+          disasterStore.setChatSidebarOpen(false);
+          disasterStore.clearSelectedEvent();
+          break;
+
+        case 'OPEN_PREDICTION':
+        case 'PREDICT_DISASTER':
+        case 'PREDICT':
+          if (payload) {
+            disasterStore.setActiveTarget(payload);
+            disasterStore.setPredictiveModalOpen(true);
+            disasterStore.fetchPrediction(payload).then(pred => {
+              if (pred && pred.location && pred.location.lat != null && pred.location.lon != null) {
+                disasterStore.setTargetCoords({ lat: parseFloat(pred.location.lat), lon: parseFloat(pred.location.lon) });
+              }
+            }).catch(() => {});
+          } else {
+            disasterStore.setPredictiveModalOpen(true);
+          }
+          break;
+
+        case 'CLOSE_PREDICTION':
+          disasterStore.setPredictiveModalOpen(false);
+          break;
+
+        case 'ZOOM':
+        case 'ZOOM_IN':
+        case 'ZOOM_OUT':
+          disasterStore.triggerGlobeZoom(p.includes('in') ? 'ZOOM_IN' : 'ZOOM_OUT');
+          break;
+
+        case 'SELECT_CRITICAL_EVENT':
+        case 'SHOW_WORST': {
+          const all = [...disasterStore.events, ...disasterStore.aiEvents];
+          const sorted = all.sort((a, b) => (b.priority || 0) - (a.priority || 0));
+          if (sorted[0]) {
+            disasterStore.selectEvent(sorted[0]);
+            if (sorted[0].lat != null && sorted[0].lon != null) {
+              disasterStore.setTargetCoords({ lat: parseFloat(sorted[0].lat), lon: parseFloat(sorted[0].lon) });
+            }
+          }
+          break;
+        }
 
         case 'SELECT_EVENT':
         case 'HIGHLIGHT_EVENT':
@@ -664,73 +851,117 @@ class DristiVoiceEngine {
           break;
         }
       }
+
+      // Self-Learning Engine: persist newly resolved phrasing so it runs instantly locally next time!
+      if (this._lastVoiceTranscript && actionType) {
+        jessicaLearningService.learnPattern(this._lastVoiceTranscript, actionType, { payload });
+      }
     } catch (e) {
       console.error("[Dristi Agent] Action Execution Failed", e);
     }
   }
 
   stopSpeaking() {
-    if (window.speechSynthesis && window.speechSynthesis.speaking) {
-      window.speechSynthesis.cancel()
+    this.isSpeaking = false
+    this.isCommandListening = false
+    if (this._activeSpeakResolver) {
+      this._activeSpeakResolver()
+      this._activeSpeakResolver = null
     }
-  }
-
-  /**
-   * 100% Local, Instant Zero-Latency Speech Synthesis (0ms Network Lag)
-   */
-  async speak(text, lang = 'en') {
-    if (this.store.isMuted) return
-    if (!text) return
-
-    this.stopSpeaking()
-    this.store.setVoiceState(VOICE_STATES.SPEAKING)
-
-    return new Promise((resolve) => {
+    if (this.currentAudio) {
       try {
-        const utterance = new SpeechSynthesisUtterance(text)
-        const voices = window.speechSynthesis.getVoices()
-        
-        // Pick natural female local voice (Microsoft Zira / Samantha / Google UK English)
-        const femaleVoices = voices.filter(v => 
-          v.name.includes('Zira') || 
-          v.name.includes('Samantha') || 
-          v.name.includes('Google UK English Female') ||
-          v.name.includes('Google US English') ||
-          v.name.includes('Female') ||
-          v.name.includes('Natural')
-        )
-        if (femaleVoices.length > 0) utterance.voice = femaleVoices[0]
-        else if (voices.length > 0) utterance.voice = voices[0]
-
-        utterance.rate = 1.10 // Crisp, fast and responsive
-        utterance.pitch = 1.05
-
-        utterance.onend = () => {
-          if (this.store.voiceState === VOICE_STATES.SPEAKING) {
-            this.store.setVoiceState(VOICE_STATES.IDLE)
-          }
-          resolve()
-        }
-        utterance.onerror = () => {
-          this.store.setVoiceState(VOICE_STATES.IDLE)
-          resolve()
-        }
-
-        window.speechSynthesis.speak(utterance)
-      } catch (err) {
-        this.store.setVoiceState(VOICE_STATES.IDLE)
-        resolve()
-      }
-    })
-  }
-
-  stopSpeaking() {
+        this.currentAudio.pause()
+        this.currentAudio.currentTime = 0
+        this.currentAudio = null
+      } catch {}
+    }
     try {
-      window.speechSynthesis.cancel()
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel()
+      }
     } catch {}
     if (this.store.voiceState === VOICE_STATES.SPEAKING) {
       this.store.setVoiceState(VOICE_STATES.IDLE)
     }
+  }
+
+  /**
+   * High-Fidelity Studio Neural Voice Synthesis via Jessica RVC / Edge-TTS Server (Port 5002)
+   */
+  async speak(text, lang = 'en') {
+    if (this.store.isMuted || !text) {
+      this.isSpeaking = false
+      this.isCommandListening = false
+      this.store.setVoiceState(VOICE_STATES.IDLE)
+      return Promise.resolve()
+    }
+
+    this.stopSpeaking()
+    this.isSpeaking = true
+    this.isCommandListening = false
+    this.store.setVoiceState(VOICE_STATES.SPEAKING)
+
+    try {
+      const response = await fetch(TTS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, lang }),
+        signal: AbortSignal.timeout(8000)
+      })
+
+      if (response.ok) {
+        const audioBlob = await response.blob()
+        const audioUrl = URL.createObjectURL(audioBlob)
+        const audio = new Audio(audioUrl)
+        this.currentAudio = audio
+
+        return new Promise((resolve) => {
+          let resolved = false
+          const cleanup = () => {
+            if (resolved) return
+            resolved = true
+            this._activeSpeakResolver = null
+            try { URL.revokeObjectURL(audioUrl) } catch {}
+            this.currentAudio = null
+            this.isSpeaking = false
+            this.isCommandListening = false
+            this.store.setVoiceState(VOICE_STATES.IDLE)
+            setTimeout(() => {
+              if (this.store.isEnabled && this.store.isWakeWordArmed && !this._isRecognitionActive) {
+                this._startBrowserSpeechRecognition()
+              }
+            }, 200)
+            resolve()
+          }
+
+          this._activeSpeakResolver = cleanup
+
+          const safetyMs = Math.min(12000, Math.max(3500, (text || '').length * 90))
+          const safetyTimer = setTimeout(cleanup, safetyMs)
+
+          audio.onended = () => {
+            clearTimeout(safetyTimer)
+            cleanup()
+          }
+          audio.onerror = () => {
+            clearTimeout(safetyTimer)
+            cleanup()
+          }
+
+          audio.play().catch((err) => {
+            clearTimeout(safetyTimer)
+            console.warn('[Jessica Voice] Audio play error:', err)
+            cleanup()
+          })
+        })
+      }
+    } catch (e) {
+      console.warn('[Jessica Voice] Neural TTS service error:', e.message)
+    }
+
+    this.isSpeaking = false
+    this.store.setVoiceState(VOICE_STATES.IDLE)
+    return Promise.resolve()
   }
 
   abortCurrentAI() {

@@ -81,19 +81,7 @@ if whisper_model is None:
     whisper_model = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=8)
     print("✅ Active STT Engine: Whisper Base.en ready on CPU!", flush=True)
 
-DISASTER_INITIAL_PROMPT = (
-    "Emergency dashboard assistant voice commands: "
-    "Open AI Risk Forecast, Close AI Risk Forecast, AI Risk Forecast, "
-    "Open Real-Time Intelligence Feed, Close Real-Time Intelligence Feed, "
-    "Open Global AI Feed, Close Global AI Feed, "
-    "Open Global Target Filters, Close Global Target Filters, "
-    "Open DisasterLens AI, Close DisasterLens AI, "
-    "predict disaster for India, select next disaster, previous disaster, "
-    "zoom in, zoom out, zoom in globe, zoom out globe, "
-    "exit focus mode, switch to satellite mode, 3D globe, "
-    "reset all highlights, set priority to critical, high, medium, low, "
-    "tell me details and precautions about this disaster."
-)
+DISASTER_INITIAL_PROMPT = "Jessica dashboard voice assistant: open forecast, weather in Sargasan, live feed, 3D globe."
 
 def sync_transcribe(audio_chunk):
     # Ensure minimum audio length of 0.35 seconds (5600 samples at 16kHz)
@@ -103,7 +91,7 @@ def sync_transcribe(audio_chunk):
     try:
         # Measure RMS energy to prevent decoding quiet/dead background noise
         rms = np.sqrt(np.mean(audio_chunk**2))
-        if rms < 0.003:
+        if rms < 0.004:
             return ""
 
         # Dynamic volume normalization for low-gain microphones
@@ -118,7 +106,7 @@ def sync_transcribe(audio_chunk):
             temperature=0.0,
             compression_ratio_threshold=2.4,
             no_speech_threshold=0.6,
-            vad_filter=False,
+            vad_filter=True,
             condition_on_previous_text=False,
             initial_prompt=DISASTER_INITIAL_PROMPT,
             language="en",

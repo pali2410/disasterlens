@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
-import { Globe, Map, Clock, Activity, Mic, MicOff, Sparkles } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { Globe, Map, Clock, Mic, MicOff, Sparkles, Brain } from 'lucide-react'
 import { useDisasterStore } from '../../store/useDisasterStore'
 import { useDristiStore, VOICE_STATES } from '../../store/useDristiStore'
 import { getDristiEngine } from '../../services/dristiVoiceService'
@@ -30,6 +30,7 @@ const STATE_LABELS = {
 }
 
 export default function TopNav() {
+  const navigate = useNavigate()
   const { isSatelliteMode, setSatelliteMode } = useDisasterStore()
   const { voiceState, isEnabled, isPanelOpen, setPanelOpen } = useDristiStore()
   const [currentTime, setCurrentTime] = useState(new Date())
@@ -46,15 +47,6 @@ export default function TopNav() {
   return (
     <header className="absolute top-4 left-4 right-4 flex items-center justify-between z-50 pointer-events-none">
       <div className="flex-1 pointer-events-auto flex items-center gap-3">
-        <Link 
-          to="/training"
-          className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full text-xs font-bold transition-all shadow-[0_0_15px_rgba(79,70,229,0.3)]"
-          style={{ border: '1px solid var(--border-2)' }}
-        >
-          <Activity size={14} />
-          AI Training Console
-        </Link>
-
         {/* AI Early Warning & Risk Prediction Launcher */}
         <button
           onClick={() => {
@@ -64,49 +56,30 @@ export default function TopNav() {
               store.fetchPrediction(store.activeTarget || 'Gandhinagar');
             }
           }}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer bg-gradient-to-r from-cyan-600/40 to-blue-600/40 hover:from-cyan-500/60 hover:to-blue-500/60 text-cyan-200 border border-cyan-400/40 shadow-[0_0_20px_rgba(6,182,212,0.25)] hover:scale-105 active:scale-95"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer bg-slate-900 text-cyan-400 border-2 border-cyan-500 shadow-[4px_4px_0px_rgba(6,182,212,1)] hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_rgba(6,182,212,1)] active:translate-y-1 active:translate-x-1 active:shadow-none"
         >
-          <Sparkles size={14} className="text-cyan-300 animate-pulse" />
+          <Sparkles size={14} className="text-cyan-400 animate-pulse" />
           <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.04em' }}>🔮 AI RISK FORECAST</span>
         </button>
 
-        {/* Dristi / Jarvis Status Chip */}
+        {/* AI Mind Button */}
         <button
-          onClick={() => {
-            const engine = getDristiEngine()
-            if (!isEnabled) {
-              useDristiStore.getState().setEnabled(true)
-              engine.startWakeWordDetection()
-            } else if (voiceState === VOICE_STATES.LISTENING || engine.isCommandListening) {
-              // Click while listening -> finish recording and process immediately!
-              engine._endCommandRecording()
-            } else {
-              // Click to speak immediately!
-              engine._onWakeDetected(true)
-            }
-          }}
-          title={isEnabled ? "Click to speak or say 'Jarvis'" : "Click to enable Jarvis"}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer hover:scale-105 active:scale-95"
+          onClick={() => navigate('/mind')}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer"
           style={{
-            background: `${dristiColor}20`,
-            border: `1px solid ${dristiColor}60`,
-            color: dristiColor,
-            boxShadow: isActiveState ? `0 0 16px ${dristiColor}50` : 'none',
+            background: '#0a0804',
+            color: '#f59e0b',
+            border: '2px solid #f59e0b',
+            boxShadow: '4px 4px 0px rgba(245,158,11,0.7)',
+            letterSpacing: '0.04em',
           }}
+          onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '6px 6px 0px rgba(245,158,11,0.8)'; }}
+          onMouseLeave={e => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = '4px 4px 0px rgba(245,158,11,0.7)'; }}
         >
-          {/* Animated dot */}
-          <div style={{
-            width: 7, height: 7, borderRadius: '50%', background: dristiColor, flexShrink: 0,
-            animation: isActiveState ? 'pulse 0.8s ease infinite' : 'none',
-            boxShadow: isActiveState ? `0 0 8px ${dristiColor}` : 'none',
-          }} />
-          <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.04em' }}>🎙️ JARVIS</span>
-          <span style={{ fontSize: 10, color: `${dristiColor}cc`, fontWeight: 600 }}>·</span>
-          <span style={{ fontSize: 10, fontWeight: 600, opacity: 0.95 }}>
-            {voiceState === VOICE_STATES.IDLE ? "Say 'Jarvis' or Click" : dristiLabel}
-          </span>
-          {!isEnabled && <MicOff size={10} />}
+          <Brain size={13} />
+          <span style={{ fontSize: 11, fontWeight: 800 }}>🧠 AI MIND</span>
         </button>
+
       </div>
 
       {/* Right Side: Time & View Toggle */}

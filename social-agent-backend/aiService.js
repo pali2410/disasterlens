@@ -420,7 +420,7 @@ Ensure the response is ONLY valid JSON with no markdown wrapping or markdown cod
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: MODEL,
+        model: await getBestOllamaModel(),
         prompt: prompt,
         stream: false,
         format: 'json'
