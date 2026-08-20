@@ -581,10 +581,12 @@ class DristiVoiceEngine {
               this.store.setStreamingResponse(fullText)
 
               // Instant live action execution
-              const actionMatch = fullText.match(/<ACTION\s+type="([^"]+)"\s+payload="([^"]*)"\s*\/>/)
-              if (actionMatch && !executedActions.has(actionMatch[0])) {
-                executedActions.add(actionMatch[0])
-                this._executeAction(actionMatch[1], actionMatch[2])
+              const matches = [...fullText.matchAll(/<ACTION\s+type="([^"]+)"\s+payload="([^"]*)"\s*\/>/g)];
+              for (const actionMatch of matches) {
+                if (!executedActions.has(actionMatch[0])) {
+                  executedActions.add(actionMatch[0]);
+                  this._executeAction(actionMatch[1], actionMatch[2]);
+                }
               }
             }
             if (parsed.done || parsed.error) break
@@ -695,6 +697,14 @@ class DristiVoiceEngine {
           }).catch(() => {});
           break;
           
+        case 'SET_TAB':
+          if (payload) disasterStore.setActiveTab(payload.toLowerCase());
+          break;
+
+        case 'TOGGLE_HEATMAP':
+          disasterStore.toggleHeatmap();
+          break;
+
         case 'SET_MAP_MODE':
           if (p.includes('satellite') || p.includes('2d')) {
             disasterStore.setSatelliteMode(true);
@@ -818,10 +828,36 @@ class DristiVoiceEngine {
           disasterStore.clearSelectedEvent();
           break;
 
+        case 'OPEN_DROPDOWN':
+          disasterStore.setSidebarOpen(true);
+          disasterStore.setOpenDropdownId(payload || 'type');
+          break;
+
+        case 'CLOSE_DROPDOWN':
+          disasterStore.setOpenDropdownId(null);
+          break;
+
+        case 'CLEAR_FILTER':
+          disasterStore.clearFilterKey(payload || 'types');
+          disasterStore.setSidebarOpen(true);
+          break;
+
         case 'FILTER_TYPE':
         case 'FILTER_DISASTER':
           if (payload) {
             disasterStore.setFilter('types', [payload.toUpperCase()]);
+            disasterStore.setSidebarOpen(true);
+            disasterStore.setOpenDropdownId('type');
+          }
+          break;
+
+        case 'FILTER_CATEGORY':
+          if (payload) {
+            let cat = payload.toUpperCase();
+            if (cat === 'FOOD' || cat === 'WATER') cat = 'FOOD_WATER';
+            disasterStore.setFilter('categories', [cat]);
+            disasterStore.setSidebarOpen(true);
+            disasterStore.setOpenDropdownId('category');
           }
           break;
 
@@ -830,6 +866,8 @@ class DristiVoiceEngine {
           else if (p.includes('high') || p.includes('65')) disasterStore.setFilter('minPriority', 65);
           else if (p.includes('med') || p.includes('40')) disasterStore.setFilter('minPriority', 40);
           else disasterStore.setFilter('minPriority', 0);
+          disasterStore.setSidebarOpen(true);
+          disasterStore.setOpenDropdownId('priority');
           break;
 
         case 'SET_TIME_RANGE':
@@ -838,6 +876,8 @@ class DristiVoiceEngine {
           else if (p.includes('1') || p.includes('hour')) disasterStore.setFilter('since', new Date(Date.now() - 3600000).toISOString());
           else if (p.includes('6')) disasterStore.setFilter('since', new Date(Date.now() - 21600000).toISOString());
           else disasterStore.setFilter('since', null);
+          disasterStore.setSidebarOpen(true);
+          disasterStore.setOpenDropdownId('time');
           break;
 
         case 'SET_SOURCE_FILTER': {
@@ -848,6 +888,8 @@ class DristiVoiceEngine {
           else if (p.includes('usgs')) s = ['USGS'];
           else if (p.includes('relief')) s = ['RELIEFWEB'];
           disasterStore.setFilter('sources', s);
+          disasterStore.setSidebarOpen(true);
+          disasterStore.setOpenDropdownId('source');
           break;
         }
       }

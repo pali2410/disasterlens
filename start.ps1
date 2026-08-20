@@ -24,4 +24,4 @@ Write-Host "Backend  -> http://localhost:3005" -ForegroundColor Yellow
 
 
 
-https://github.com/MakazhanAlpamys/Soup.git
+https://github.com/MakazhanAlpamys/Soup.git        

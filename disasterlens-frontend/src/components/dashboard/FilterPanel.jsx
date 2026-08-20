@@ -32,17 +32,20 @@ const CAT_COLORS = {
 }
 const SOURCE_COLORS = { USGS: 'var(--sky)', GDACS: 'var(--emerald)', NASA_EONET: 'var(--violet)', RELIEFWEB: 'var(--amber)' }
 
-function CustomDropdown({ label, value, options, onChange, multi, color }) {
-  const [open, setOpen] = useState(false);
+function CustomDropdown({ id, label, value, options, onChange, multi, color }) {
+  const { openDropdownId, setOpenDropdownId } = useDisasterStore();
+  const open = openDropdownId === id;
   const ref = useRef();
 
   useEffect(() => {
     const handleClick = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target)) {
+        if (openDropdownId === id) setOpenDropdownId(null);
+      }
     };
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
-  }, []);
+  }, [openDropdownId, id, setOpenDropdownId]);
   
   const handleSelect = (val) => {
     if (multi) {
@@ -50,7 +53,7 @@ function CustomDropdown({ label, value, options, onChange, multi, color }) {
       onChange(isSelected ? value.filter(v => v !== val) : [...value, val]);
     } else {
       onChange(val);
-      setOpen(false);
+      setOpenDropdownId(null);
     }
   };
 
@@ -71,15 +74,15 @@ function CustomDropdown({ label, value, options, onChange, multi, color }) {
       </label>
       <div style={{ position: 'relative' }}>
         <button 
-          onClick={() => setOpen(!open)}
-          style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--surface)', border: open ? `1px solid ${color}` : '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontSize: 11, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' }}
+          onClick={() => setOpenDropdownId(open ? null : id)}
+          style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--surface)', border: open ? `1px solid ${color}` : '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontSize: 11, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s', boxShadow: open ? `0 0 10px ${color}33` : 'none' }}
         >
           {display}
-          {open ? <ChevronUp size={12} style={{ color: 'var(--text-muted)' }} /> : <ChevronDown size={12} style={{ color: 'var(--text-muted)' }} />}
+          {open ? <ChevronUp size={12} style={{ color: color }} /> : <ChevronDown size={12} style={{ color: 'var(--text-muted)' }} />}
         </button>
         
         {open && (
-          <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: 'var(--surface-2)', border: '1px solid var(--border-2)', borderRadius: 8, zIndex: 50, maxHeight: 180, overflowY: 'auto', boxShadow: '0 4px 16px rgba(0,0,0,0.6)' }}>
+          <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: 'var(--surface-2)', border: `1px solid ${color}66`, borderRadius: 8, zIndex: 50, maxHeight: 180, overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.7)' }}>
             {options.map((opt, i) => {
               const isSelected = multi ? value.includes(opt.value) : (value === opt.value || (value === null && opt.value === null));
               const optColor = opt.color || color;
@@ -272,36 +275,40 @@ export default function FilterPanel({ onClose }) {
 
       {/* Disaster Type (Custom Dropdown) */}
       <CustomDropdown
+        id="type"
         label="Disaster Type"
         color="var(--orange)"
-        multi={true}
-        value={filters.types || []}
-        options={TYPES.map(t => ({ label: t, value: t, color: TYPE_COLORS[t] }))}
-        onChange={val => setFilter('types', val)}
+        multi={false}
+        value={(filters.types && filters.types.length > 0) ? filters.types[0] : null}
+        options={[{ label: 'All types', value: null }, ...TYPES.map(t => ({ label: t, value: t, color: TYPE_COLORS[t] }))]}
+        onChange={val => setFilter('types', val ? [val] : [])}
       />
 
       {/* Category (Custom Dropdown) */}
       <CustomDropdown
+        id="category"
         label="Category"
         color="var(--violet)"
-        multi={true}
-        value={filters.categories || []}
-        options={CATEGORIES.map(c => ({ label: c.replace('_', '/'), value: c, color: CAT_COLORS[c] }))}
-        onChange={val => setFilter('categories', val)}
+        multi={false}
+        value={(filters.categories && filters.categories.length > 0) ? filters.categories[0] : null}
+        options={[{ label: 'All categories', value: null }, ...CATEGORIES.map(c => ({ label: c.replace('_', '/'), value: c, color: CAT_COLORS[c] }))]}
+        onChange={val => setFilter('categories', val ? [val] : [])}
       />
 
       {/* Source (Custom Dropdown) */}
       <CustomDropdown
+        id="source"
         label="Data Source"
         color="var(--sky)"
-        multi={true}
-        value={filters.sources || []}
-        options={SOURCES.map(s => ({ label: s, value: s, color: SOURCE_COLORS[s] }))}
-        onChange={val => setFilter('sources', val)}
+        multi={false}
+        value={(filters.sources && filters.sources.length > 0) ? filters.sources[0] : null}
+        options={[{ label: 'All sources', value: null }, ...SOURCES.map(s => ({ label: s, value: s, color: SOURCE_COLORS[s] }))]}
+        onChange={val => setFilter('sources', val ? [val] : [])}
       />
 
       {/* Min Priority (Custom Dropdown) */}
       <CustomDropdown
+        id="priority"
         label="Min Priority"
         color="var(--emerald)"
         multi={false}
@@ -312,6 +319,7 @@ export default function FilterPanel({ onClose }) {
 
       {/* Time Range (Custom Dropdown) */}
       <CustomDropdown
+        id="time"
         label="Time Range"
         color="var(--fuchsia)"
         multi={false}

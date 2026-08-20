@@ -371,4 +371,4 @@ npm run start:all
 
 ---
 
-*DisasterLens — Transforming Global Disaster Telemetry into Decisive Action.*
+*DisasterLens — Transforming Global Disaster Telemetry into Decisive Action.* 

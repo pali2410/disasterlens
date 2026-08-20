@@ -14,8 +14,10 @@ import {
   FileText, Tag, Compass, AlertTriangle, Volume2, VolumeX, Workflow,
   Code, Bot, Layers, Radio, Sliders, X, Maximize2, Shield, Cpu,
   CheckCircle2, Clock, BarChart3, ChevronRight, Play, Terminal, ArrowUpRight,
-  Eye, Waves, RadioTower, GitCommit, Split
+  Eye, Waves, RadioTower, GitCommit, Split, Network
 } from 'lucide-react'
+import LiveNeuralMesh from './LiveNeuralMesh'
+import ModuleArchitectureViewer from './ModuleArchitectureViewer'
 
 // ── Node Definitions (with Lucide Vector Icons) ──────────────────────────────
 const BASE_NODES = [
@@ -971,6 +973,7 @@ export default function AIMindPage() {
   const svgRef = useRef(null)
   const containerRef = useRef(null)
   const [dims, setDims] = useState({ w: 900, h: 560 })
+  const [viewMode, setViewMode] = useState('graph') // 'graph' | 'mesh'
   const [selectedNode, setSelectedNode] = useState(null)
   const [deepDiveNode, setDeepDiveNode] = useState(null)
   const [tick, setTick] = useState(0)
@@ -1173,6 +1176,45 @@ export default function AIMindPage() {
               </div>
             </div>
           </div>
+          
+          <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(200,160,80,0.08)', borderRadius: 6, padding: 3, border: '1px solid rgba(200,160,80,0.15)', marginLeft: 32 }}>
+            <button
+              onClick={() => setViewMode('graph')}
+              style={{
+                background: viewMode === 'graph' ? 'rgba(245,158,11,0.2)' : 'transparent',
+                color: viewMode === 'graph' ? '#f59e0b' : 'rgba(200,160,80,0.6)',
+                border: 'none', borderRadius: 4, padding: '4px 10px', fontSize: 10, fontWeight: 700,
+                cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: 6
+              }}
+            >
+              <Network size={12} />
+              AGENT GRAPH
+            </button>
+            <button
+              onClick={() => setViewMode('mesh')}
+              style={{
+                background: viewMode === 'mesh' ? 'rgba(6,182,212,0.2)' : 'transparent',
+                color: viewMode === 'mesh' ? '#06b6d4' : 'rgba(200,160,80,0.6)',
+                border: 'none', borderRadius: 4, padding: '4px 10px', fontSize: 10, fontWeight: 700,
+                cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: 6
+              }}
+            >
+              <Split size={12} style={{ transform: 'rotate(90deg)' }} />
+              FEEDFORWARD MESH
+            </button>
+            <button
+              onClick={() => setViewMode('arch')}
+              style={{
+                background: viewMode === 'arch' ? 'rgba(168,85,247,0.2)' : 'transparent',
+                color: viewMode === 'arch' ? '#a855f7' : 'rgba(200,160,80,0.6)',
+                border: 'none', borderRadius: 4, padding: '4px 10px', fontSize: 10, fontWeight: 700,
+                cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: 6
+              }}
+            >
+              <Layers size={12} />
+              MODULE ARCHITECTURE
+            </button>
+          </div>
         </div>
 
         {/* Live Status Indicators with Vector Icons */}
@@ -1211,10 +1253,18 @@ export default function AIMindPage() {
 
       {/* ── Main Canvas (Interactive SVG Neural Graph) ── */}
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        <div
-          ref={containerRef}
-          style={{ flex: 1, position: 'relative', overflow: 'hidden' }}
-        >
+        {viewMode === 'arch' ? (
+          <ModuleArchitectureViewer />
+        ) : viewMode === 'mesh' ? (
+          <div style={{ flex: 1, padding: 20 }}>
+            <LiveNeuralMesh />
+          </div>
+        ) : (
+          <>
+            <div
+              ref={containerRef}
+              style={{ flex: 1, position: 'relative', overflow: 'hidden' }}
+            >
           <svg
             ref={svgRef}
             width="100%"
@@ -1484,6 +1534,8 @@ export default function AIMindPage() {
             </div>
           )}
         </div>
+          </>
+        )}
       </div>
 
       {/* ── Bottom Bar: Live Event Stream Feed ── */}

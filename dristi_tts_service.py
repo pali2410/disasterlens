@@ -1,9 +1,12 @@
+from __future__ import annotations
 import os
 import sys
 import io
+import re
 import json
 import asyncio
 from pathlib import Path
+from typing import Optional
 
 # Ensure UTF-8 output on Windows PowerShell without charmap crashes
 if hasattr(sys.stdout, 'reconfigure'):
@@ -43,17 +46,39 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Neural Voice Mappings tailored to match Miary Zo's vocal timbre & character
+# Premium Studio-Grade Neural Voice Mappings
 VOICE_MAP = {
-    "en": "en-US-JennyNeural",     # High-fidelity natural female voice tuned for Jessica (Miary Zo)
-    "en-male": "en-US-GuyNeural",   # Natural male English voice
-    "hi": "hi-IN-SwaraNeural",      # High-fidelity Hindi female voice
-    "gu": "gu-IN-DhwaniNeural",     # High-fidelity Gujarati female voice
+    "en": "en-US-AriaNeural",                # Ultra-clear studio quality female conversational voice
+    "en-us": "en-US-AriaNeural",
+    "en-in": "en-IN-NeerjaExpressiveNeural",  # Natural Indian English with accurate regional phonetics
+    "en-male": "en-US-GuyNeural",             # High-clarity natural male voice
+    "hi": "hi-IN-SwaraNeural",                # Natural Hindi female voice
+    "hi-male": "hi-IN-MadhurNeural",          # Natural Hindi male voice
+    "gu": "gu-IN-DhwaniNeural",               # Natural Gujarati female voice
 }
+
+def clean_tts_text(text: str) -> str:
+    if not text:
+        return ""
+    # Strip XML/HTML tags like <ACTION ... />
+    text = re.sub(r'<[^>]+>', ' ', text)
+    # Strip markdown code blocks, backticks, bold, headers
+    text = re.sub(r'```[\s\S]*?```', ' ', text)
+    text = re.sub(r'`[^`]*`', ' ', text)
+    text = re.sub(r'\*\*([^*]+)\*\*', r'\1', text)
+    text = re.sub(r'\*([^*]+)\*', r'\1', text)
+    text = re.sub(r'#+\s*', '', text)
+    text = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', text)
+    text = re.sub(r'https?://\S+', '', text)
+    text = re.sub(r'[•\-_—~|\\/]', ' ', text)
+    text = re.sub(r'\.{2,}', '.', text)
+    text = re.sub(r'\s+', ' ', text).strip()
+    return text
 
 class TTSRequest(BaseModel):
     text: str
-    lang: str = "en"  # "en", "hi", "gu"
+    lang: str = "en"  # "en", "hi", "gu", "en-in"
+    voice: Optional[str] = None
 
 @app.get("/health")
 async def health():
@@ -86,11 +111,20 @@ async def generate_tts(request: TTSRequest):
     if not request.text or not request.text.strip():
         raise HTTPException(status_code=400, detail="Text cannot be empty")
 
-    voice = VOICE_MAP.get(request.lang, VOICE_MAP["en"])
+    cleaned_text = clean_tts_text(request.text)
+    if not cleaned_text:
+        cleaned_text = request.text.strip()
+
+    # Select optimal voice
+    if request.voice:
+        voice = request.voice
+    else:
+        req_lang = (request.lang or "en").lower().strip()
+        voice = VOICE_MAP.get(req_lang, VOICE_MAP["en"])
     
     try:
-        # Tuned with +4% rate and +2Hz pitch to closely replicate Miary Zo's assertive, crystal-clear operational cadence
-        communicate = edge_tts.Communicate(request.text, voice, rate="+4%", pitch="+2Hz")
+        # Rate: +0% (natural cadence), Pitch: +0Hz (zero distortion, native high-res vocoder output)
+        communicate = edge_tts.Communicate(cleaned_text, voice, rate="+0%", pitch="+0Hz")
         audio_buffer = io.BytesIO()
         
         async for chunk in communicate.stream():
@@ -105,6 +139,6 @@ async def generate_tts(request: TTSRequest):
 
 if __name__ == "__main__":
     import uvicorn
-    print(f"🚀 Starting Jessica Voice Service (Miary Zo Profile) on http://127.0.0.1:5002 ...")
+    print(f"🚀 Starting Jessica Voice Service (Pristine Studio Neural Edition) on http://127.0.0.1:5002 ...")
     uvicorn.run(app, host="127.0.0.1", port=5002)
 

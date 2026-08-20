@@ -125,8 +125,35 @@ const PATTERNS = {
   RESET_ALL: [/reset all|click reset|clear all|reset filters|clear target|global target filter.*reset|remove all highlights|remove highlights|clear highlights|he said all|we set on|please set all|please set on|reset or|please set/i],
   SET_PRIORITY: [/(?:set\s+)?(?:the\s+)?(?:min\s+)?priority\s+(?:to\s+)?(high|critical|medium|low|all|\d+)/i],
   SET_TIME_RANGE: [/(?:set\s+)?(?:the\s+)?time\s*range\s+(?:to|between)?\s*(24\s*hours?|today|7\s*days?|1\s*hour|6\s*hours?|all(?:\s*time)?)/i],
-  SET_SOURCE_FILTER: [/(?:only highlight|filter by|show only|highlight)\s*(google news|gdacs|nasa|reliefweb|usgs)/i],
-
+  SET_SOURCE_FILTER: [
+    /(?:only highlight|filter by|show only|highlight|select source|data source)\s*(google news|gdacs|nasa|reliefweb|usgs)/i,
+    /(?:select|add|choose)\s*(google news|gdacs|nasa|reliefweb|usgs)\s*(?:from|in|drop down|dropdown|filter)?/i
+  ],
+  SET_DISASTER_TYPE: [
+    /(?:filter by|show only|select type|disaster type|show me)\s*(earthquake|flood|cyclone|wildfire|landslide|volcanic|drought|epidemic|industrial|other)s?/i, 
+    /(?:select|add|choose)\s*(earthquake|flood|cyclone|wildfire|landslide|volcanic|drought|epidemic|industrial|other)s?\s*(?:from|in|drop down|dropdown|filter)?/i
+  ],
+  SET_CATEGORY: [
+    /(?:filter by|show only|select category|category)\s*(rescue|medical|infra|missing|food|water|warning|casualty|evacuation|update)s?/i, 
+    /(?:select|add|choose)\s*(rescue|medical|infra|missing|food|water|warning|casualty|evacuation|update)s?\s*(?:from|in|drop down|dropdown|filter)?/i
+  ],
+  OPEN_DROPDOWN: [
+    /(?:open|show|expand|kholo)\s*(?:the\s*)?(disaster\s*type|type|sector|category|categories|data\s*source|source|sources|priority|min\s*priority|time\s*range|time)\s*(?:drop\s*down|dropdown|menu|list|filter|option)/i,
+    /(?:open|show|kholo)\s*(?:the\s*)?(?:first|second|third|fourth|fifth|1st|2nd|3rd|4th|5th)\s*(?:drop\s*down|dropdown)/i,
+    /(?:disaster\s*type|type|sector|category|source|priority|time)\s*(?:drop\s*down|dropdown)\s*kholo/i,
+  ],
+  CLOSE_DROPDOWN: [
+    /(?:close|hide|collapse|band\s*karo|band)\s*(?:the\s*)?(?:active\s*|open\s*|all\s*|disaster\s*type|type|sector|category|categories|data\s*source|source|sources|priority|time\s*range|time\s*)?(?:drop\s*downs?|dropdowns?|filter\s*menu|filter\s*menus)/i,
+    /(?:dropdown|drop\s*down)\s*band/i,
+  ],
+  REMOVE_FILTER_ITEM: [
+    /(?:remove|delete|deselect|uncheck|hatao|nikalo)\s*(earthquake|flood|cyclone|wildfire|landslide|volcanic|drought|epidemic|industrial|other|rescue|medical|infra|infrastructure|missing|food|water|food_water|warning|casualty|evacuation|update|usgs|gdacs|nasa|reliefweb)s?/i,
+  ],
+  CLEAR_FILTER_SECTION: [
+    /(?:clear|reset|clean|hatao)\s*(?:the\s*)?(disaster\s*type|type|types|category|categories|sector|data\s*source|source|sources|priority|time\s*range|time)\s*(?:filters?|drop\s*downs?)?/i,
+    /(?:type|category|sector|source|priority|time)\s*filter\s*(?:hatao|reset|clear)/i,
+    /(?:select|choose|pick)\s*(?:all|all\s*options?|any)\s*(?:from|in|for)?\s*(?:the\s*)?(disaster\s*type|type|types|category|categories|sector|data\s*source|source|sources|priority|time\s*range|time)\s*(?:filters?|drop\s*downs?|top\s*downs?)?/i,
+  ],
   // Event Selection & Highlighting
   SELECT_EVENT: [/highlight|select|open|show|view|pick|click|inspect/i],
   CLEAR_EVENT: [
@@ -401,6 +428,47 @@ export async function detectSingleIntent(transcript) {
     return { intent: INTENTS.CLEAR_TARGET }
   }
 
+  // ── Open Dropdown Specific ───────────────────────────────────────────────
+  for (const p of PATTERNS.OPEN_DROPDOWN) {
+    const m = text.match(p);
+    if (m) {
+      const rawTarget = (m[1] || '').toLowerCase().trim();
+      let targetId = 'type';
+      if (rawTarget.includes('category') || rawTarget.includes('sector') || /second|2nd/i.test(text)) targetId = 'category';
+      else if (rawTarget.includes('source') || /third|3rd/i.test(text)) targetId = 'source';
+      else if (rawTarget.includes('priority') || /fourth|4th/i.test(text)) targetId = 'priority';
+      else if (rawTarget.includes('time') || /fifth|5th/i.test(text)) targetId = 'time';
+      return { intent: 'OPEN_DROPDOWN', params: { dropdownId: targetId } };
+    }
+  }
+
+  // ── Close Dropdown ───────────────────────────────────────────────────────
+  if (PATTERNS.CLOSE_DROPDOWN.some(p => p.test(text))) {
+    return { intent: 'CLOSE_DROPDOWN' };
+  }
+
+  // ── Clear Filter Section ─────────────────────────────────────────────────
+  for (const p of PATTERNS.CLEAR_FILTER_SECTION) {
+    const m = text.match(p);
+    if (m && m[1]) {
+      const rawSec = m[1].toLowerCase().trim();
+      let section = 'types';
+      if (rawSec.includes('category') || rawSec.includes('sector')) section = 'categories';
+      else if (rawSec.includes('source')) section = 'sources';
+      else if (rawSec.includes('priority')) section = 'minPriority';
+      else if (rawSec.includes('time')) section = 'since';
+      return { intent: 'CLEAR_FILTER_SECTION', params: { section } };
+    }
+  }
+
+  // ── Remove / Deselect Filter Item ────────────────────────────────────────
+  for (const p of PATTERNS.REMOVE_FILTER_ITEM) {
+    const m = text.match(p);
+    if (m && m[1]) {
+      return { intent: 'REMOVE_FILTER_ITEM', params: { item: m[1].toUpperCase() } };
+    }
+  }
+
   // ── Set Priority Filter ──────────────────────────────────────────────────
   const priorityMatch = text.match(PATTERNS.SET_PRIORITY[0])
   if (priorityMatch) {
@@ -414,9 +482,21 @@ export async function detectSingleIntent(transcript) {
   }
 
   // ── Source Filter (Google News, GDACS, NASA, etc.) ───────────────────────
-  const sourceMatch = text.match(PATTERNS.SET_SOURCE_FILTER[0])
-  if (sourceMatch) {
-    return { intent: 'SET_SOURCE_FILTER', params: { source: sourceMatch[1] } }
+  for (const p of PATTERNS.SET_SOURCE_FILTER) {
+    const m = text.match(p);
+    if (m && m[1]) return { intent: 'SET_SOURCE_FILTER', params: { source: m[1] } };
+  }
+
+  // ── Disaster Type Filter ─────────────────────────────────────────────────
+  for (const p of PATTERNS.SET_DISASTER_TYPE) {
+    const m = text.match(p);
+    if (m && m[1]) return { intent: 'SET_DISASTER_TYPE', params: { type: m[1] } };
+  }
+
+  // ── Category Filter ──────────────────────────────────────────────────────
+  for (const p of PATTERNS.SET_CATEGORY) {
+    const m = text.match(p);
+    if (m && m[1]) return { intent: 'SET_CATEGORY', params: { category: m[1] } };
   }
 
   // ── Date/Time ────────────────────────────────────────────────────────────
@@ -709,7 +789,111 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
 
     case 'CLOSE_FILTERS':
       disasterStore.setSidebarOpen(false)
+      disasterStore.setOpenDropdownId(null)
       return lang === 'hi' ? "फ़िल्टर पैनल बंद कर रहा हूं।" : "Closing the filters module."
+
+    case 'OPEN_DROPDOWN': {
+      disasterStore.setSidebarOpen(true)
+      const ddId = params.dropdownId || 'type'
+      disasterStore.setOpenDropdownId(ddId)
+      const names = {
+        type: { en: 'Disaster Type', hi: 'डिज़ास्टर टाइप' },
+        category: { en: 'Category', hi: 'श्रेणी' },
+        source: { en: 'Data Source', hi: 'डेटा स्रोत' },
+        priority: { en: 'Min Priority', hi: 'न्यूनतम प्राथमिकता' },
+        time: { en: 'Time Range', hi: 'समय सीमा' }
+      }
+      const label = names[ddId] || { en: ddId, hi: ddId }
+      return lang === 'hi'
+        ? `${label.hi} ड्रॉपडाउन खोल रहा हूं।`
+        : `Opening the ${label.en} dropdown.`
+    }
+
+    case 'CLOSE_DROPDOWN': {
+      disasterStore.setOpenDropdownId(null)
+      return lang === 'hi' ? "ड्रॉपडाउन बंद किया गया।" : "Closed the dropdown menu."
+    }
+
+    case 'CLEAR_FILTER_SECTION': {
+      const sec = params.section || 'types'
+      disasterStore.clearFilterKey(sec)
+      disasterStore.setSidebarOpen(true)
+      return lang === 'hi'
+        ? `फ़िल्टर रीसेट कर दिया गया है।`
+        : `Cleared ${sec} filter.`
+    }
+
+    case 'REMOVE_FILTER_ITEM': {
+      const item = params.item
+      disasterStore.setSidebarOpen(true)
+      const state = disasterStore.filters
+      if (state.types?.includes(item)) {
+        disasterStore.setFilter('types', state.types.filter(t => t !== item))
+      }
+      if (state.categories?.includes(item)) {
+        disasterStore.setFilter('categories', state.categories.filter(c => c !== item))
+      }
+      if (state.sources?.includes(item)) {
+        disasterStore.setFilter('sources', state.sources.filter(s => s !== item))
+      }
+      return lang === 'hi'
+        ? `${item} फ़िल्टर से हटा दिया गया है।`
+        : `Removed ${item} from active filters.`
+    }
+
+    case 'SET_DISASTER_TYPE': {
+      const newType = params.type.toUpperCase();
+      disasterStore.setFilter('types', [newType]);
+      disasterStore.setSidebarOpen(true);
+      disasterStore.setOpenDropdownId('type');
+      return lang === 'hi' ? `${newType} फ़िल्टर चुना गया है।` : `Selected ${newType} in Disaster Type dropdown.`;
+    }
+
+    case 'SET_CATEGORY': {
+      let newCat = params.category.toUpperCase();
+      if (newCat === 'FOOD' || newCat === 'WATER') newCat = 'FOOD_WATER';
+      disasterStore.setFilter('categories', [newCat]);
+      disasterStore.setSidebarOpen(true);
+      disasterStore.setOpenDropdownId('category');
+      return lang === 'hi' ? `${newCat} श्रेणी चुनी गई है।` : `Selected ${newCat} in Category dropdown.`;
+    }
+
+    case 'SET_SOURCE_FILTER': {
+      let newSource = params.source.toUpperCase();
+      if (newSource.includes('NASA')) newSource = 'NASA_EONET';
+      if (newSource.includes('GOOGLE')) newSource = 'GDACS';
+      if (newSource.includes('NEWS')) newSource = 'GDACS';
+      disasterStore.setFilter('sources', [newSource]);
+      disasterStore.setSidebarOpen(true);
+      disasterStore.setOpenDropdownId('source');
+      return lang === 'hi' ? `${newSource} डेटा स्रोत चुना गया है।` : `Selected ${newSource} in Data Source dropdown.`;
+    }
+
+    case 'SET_PRIORITY': {
+      let val = 0;
+      const level = params.level.toLowerCase();
+      if (level === 'critical' || level === '85') val = 85;
+      else if (level === 'high' || level === '65') val = 65;
+      else if (level === 'medium' || level === '40') val = 40;
+      disasterStore.setFilter('minPriority', val);
+      disasterStore.setSidebarOpen(true);
+      disasterStore.setOpenDropdownId('priority');
+      return lang === 'hi' ? `प्राथमिकता फ़िल्टर सेट किया गया: ${level}।` : `Priority dropdown set to ${level}.`;
+    }
+
+    case 'SET_TIME_RANGE': {
+      let val = null;
+      const range = params.range.toLowerCase();
+      if (range.includes('1 hour')) val = new Date(Date.now() - 3600000).toISOString();
+      else if (range.includes('6 hour')) val = new Date(Date.now() - 21600000).toISOString();
+      else if (range.includes('24') || range.includes('today')) val = new Date(Date.now() - 86400000).toISOString();
+      else if (range.includes('7 day')) val = new Date(Date.now() - 604800000).toISOString();
+      
+      disasterStore.setFilter('since', val);
+      disasterStore.setSidebarOpen(true);
+      disasterStore.setOpenDropdownId('time');
+      return lang === 'hi' ? `समय सीमा फ़िल्टर सेट किया गया: ${range}।` : `Time Range dropdown set to ${range}.`;
+    }
 
     case 'OPEN_AI':
       disasterStore.setRightSidebarOpen(true)

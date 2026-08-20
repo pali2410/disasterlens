@@ -64,6 +64,7 @@ export const useDisasterStore = create((set, get) => ({
   predictionData: null,
   isPredicting: false,
   predictionError: null,
+  openDropdownId: null, // 'type' | 'category' | 'source' | 'priority' | 'time' | null
   alertBanners: [],
 
   // ── Auto-refresh ──────────────────────────────────────────────────────────
@@ -152,6 +153,28 @@ export const useDisasterStore = create((set, get) => ({
   setFilter: (key, value) => {
     set(state => ({
       filters: { ...state.filters, [key]: value }
+    }))
+  },
+
+  setOpenDropdownId: (id) => set({ openDropdownId: id }),
+
+  toggleFilterItem: (key, val) => {
+    set(state => {
+      const current = state.filters[key] || []
+      const isSelected = current.includes(val)
+      const updated = isSelected ? current.filter(v => v !== val) : [...current, val]
+      return {
+        filters: { ...state.filters, [key]: updated }
+      }
+    })
+  },
+
+  clearFilterKey: (key) => {
+    set(state => ({
+      filters: {
+        ...state.filters,
+        [key]: Array.isArray(state.filters[key]) ? [] : (key === 'minPriority' ? 0 : null)
+      }
     }))
   },
 

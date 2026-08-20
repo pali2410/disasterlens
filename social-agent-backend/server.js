@@ -704,20 +704,31 @@ app.post('/api/chat', async (req, res) => {
     const lastMessage = messages[messages.length - 1]?.content || "";
     const isAskingForUpdates = lastMessage.toLowerCase().includes('update') || lastMessage.toLowerCase().includes('latest') || lastMessage.toLowerCase().includes('news');
     
-    // Always fetch context if an event is selected, or if they explicitly ask for updates
-    const queryTarget = event ? `${event.title} ${event.locationName || event.country || ''}` : lastMessage || "global disaster emergency";
-    
-    // Fetch live data from Google News
-    const resText = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(queryTarget)}&hl=en-US&gl=US&ceid=US:en&tbs=sbd:1`, { headers: { 'User-Agent': 'Mozilla/5.0' } }).then(r => r.text());
-    // Sanitize any unescaped ampersands to prevent XML parse errors
-    const sanitizedXml = resText.replace(/&(?!(?:apos|quot|[lg]t|amp);|#)/g, '&amp;');
-    const feed = await chatRssParser.parseString(sanitizedXml);
-    
-    if (feed && feed.items && feed.items.length > 0) {
-      liveWebData = `\n[LIVE WEB SEARCH INJECTION (Scraped just now from Internet)]\nHere are the absolute latest real-time internet search results for this situation. Use these to answer the user's questions about current updates:\n`;
-      feed.items.slice(0, 5).forEach((item, i) => {
-        liveWebData += `${i + 1}. Headline: ${item.title}\n   Published: ${item.isoDate || item.pubDate}\n   Summary: ${item.contentSnippet || item.description}\n\n`;
-      });
+    // Only fetch context if they explicitly ask for updates to avoid massive latency on normal chat messages
+    if (isAskingForUpdates) {
+      const queryTarget = event ? `${event.title} ${event.locationName || event.country || ''}` : lastMessage || "global disaster emergency";
+      
+      // Fetch live data from Google News
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 second timeout max
+      
+      const resText = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(queryTarget)}&hl=en-US&gl=US&ceid=US:en&tbs=sbd:1`, { 
+        headers: { 'User-Agent': 'Mozilla/5.0' },
+        signal: controller.signal
+      }).then(r => { clearTimeout(timeoutId); return r.text(); }).catch(() => "");
+      
+      if (resText) {
+        // Sanitize any unescaped ampersands to prevent XML parse errors
+        const sanitizedXml = resText.replace(/&(?!(?:apos|quot|[lg]t|amp);|#)/g, '&amp;');
+        const feed = await chatRssParser.parseString(sanitizedXml);
+        
+        if (feed && feed.items && feed.items.length > 0) {
+          liveWebData = `\n[LIVE WEB SEARCH INJECTION (Scraped just now from Internet)]\nHere are the absolute latest real-time internet search results for this situation. Use these to answer the user's questions about current updates:\n`;
+          feed.items.slice(0, 5).forEach((item, i) => {
+            liveWebData += `${i + 1}. Headline: ${item.title}\n   Published: ${item.isoDate || item.pubDate}\n   Summary: ${item.contentSnippet || item.description}\n\n`;
+          });
+        }
+      }
     }
   } catch (err) {
     console.warn("Live chat web search injection failed:", err.message);
@@ -1026,9 +1037,25 @@ Supported actions:
 - <ACTION type="CLOSE_FEED" payload="" /> (e.g. "Close live feed")
 - <ACTION type="OPEN_FILTERS" payload="" /> (e.g. "Open filter panel")
 - <ACTION type="CLOSE_FILTERS" payload="" /> (e.g. "Close filter module")
+- <ACTION type="OPEN_DROPDOWN" payload="[type, category, source, priority, time]" /> (e.g. "Open category dropdown")
+- <ACTION type="CLOSE_DROPDOWN" payload="" /> (e.g. "Close dropdown")
+- <ACTION type="CLEAR_FILTER" payload="[types, categories, sources, minPriority, since]" /> (e.g. "Clear type filter", "select all options from disaster type")
+- <ACTION type="FILTER_TYPE" payload="[Earthquake, Flood, Cyclone, etc]" /> (e.g. "Set disaster type to Earthquake")
+- <ACTION type="FILTER_CATEGORY" payload="[Rescue, Medical, Food_Water, Infra, etc]" /> (e.g. "Filter by Medical category")
 - <ACTION type="SET_PRIORITY" payload="high" /> (e.g. "Set min priority to high", "Critical only")
 - <ACTION type="SET_TIME_RANGE" payload="24 hours" /> (e.g. "Set time range to 24 hours")
 - <ACTION type="SET_SOURCE_FILTER" payload="Google News" /> (e.g. "Only highlight Google News")
+- <ACTION type="OPEN_AI" payload="" /> (e.g. "Open AI analyzer")
+- <ACTION type="CLOSE_AI" payload="" /> (e.g. "Close AI panel")
+- <ACTION type="OPEN_CHAT" payload="" /> (e.g. "Open chat sidebar")
+- <ACTION type="CLOSE_CHAT" payload="" /> (e.g. "Close chat sidebar")
+- <ACTION type="OPEN_PREDICTION" payload="[Location]" /> (e.g. "Predict disaster risk for Tokyo")
+- <ACTION type="CLOSE_PREDICTION" payload="" /> (e.g. "Close prediction modal")
+- <ACTION type="CLOSE_ALL" payload="" /> (e.g. "Close all panels", "Dismiss everything")
+- <ACTION type="ZOOM_IN" payload="" /> (e.g. "Zoom in the map")
+- <ACTION type="ZOOM_OUT" payload="" /> (e.g. "Zoom out the map")
+- <ACTION type="TOGGLE_HEATMAP" payload="" /> (e.g. "Show risk heatmap")
+- <ACTION type="SET_TAB" payload="[dashboard, osint, sitrep, social-analyzer, settings]" /> (e.g. "Switch to social analyzer tab")
 
 When responding:
 - Be authoritative, direct, and actionable.
