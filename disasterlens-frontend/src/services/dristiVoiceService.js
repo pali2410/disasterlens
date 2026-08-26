@@ -65,7 +65,25 @@ class DristiVoiceEngine {
     // 1. Always start zero-latency native speech recognition immediately
     this._startBrowserSpeechRecognition()
 
-    // 2. Also start local WebSocket audio stream if possible
+    // 2. Continuous Voice Watchdog Loop (Ensures recognition NEVER dies or freezes)
+    if (!this._watchdogTimer) {
+      this._watchdogTimer = setInterval(() => {
+        const { isEnabled, isWakeWordArmed, isMuted, voiceState } = this.store
+        if (!isEnabled || !isWakeWordArmed || isMuted) return
+        if (this.isSpeaking || voiceState === VOICE_STATES.SPEAKING || voiceState === VOICE_STATES.PROCESSING) return
+
+        if (!this._isRecognitionRunning && !this._isStarting) {
+          console.log('[Jessica AI] 🔄 Watchdog: Resuming continuous listener...')
+          this._startBrowserSpeechRecognition()
+        }
+
+        if (!this.sttSocket || this.sttSocket.readyState === WebSocket.CLOSED) {
+          this._startAudioStreaming()
+        }
+      }, 1500)
+    }
+
+    // 3. Also start local WebSocket audio stream if possible
     try {
       if (!this.mediaStream) {
         this.mediaStream = await navigator.mediaDevices.getUserMedia({ 
@@ -293,14 +311,14 @@ class DristiVoiceEngine {
         recognition.onstart = () => {
           this._isStarting = false
           this._isRecognitionRunning = true
-          console.log('[Jessica] 🎙️ Speech recognition engine is LIVE and listening for "Jessica".')
+          console.log('[Jessica AI] 🎙️ Voice recognition engine is LIVE and listening for "Jessica".')
         }
 
         recognition.onresult = (event) => {
           const { isEnabled, isMuted } = this.store
           if (!isEnabled || isMuted) return
 
-          // 1. Ignore mic input while Jessica is processing or speaking her response
+          // 1. Ignore mic input while assistant is processing or speaking her response
           if (this.isSpeaking || this._isProcessingCommand || this.store.voiceState === VOICE_STATES.SPEAKING || this.store.voiceState === VOICE_STATES.PROCESSING) {
             return
           }
@@ -320,15 +338,19 @@ class DristiVoiceEngine {
           const rawText = (final || interim).toLowerCase().trim()
           if (!rawText) return
 
-          console.log('[Jessica Heard]:', rawText)
+          console.log('[Voice Heard]:', rawText)
 
           const wakeAliases = [
-            'jessica', 'jesica', 'jess', 'jessika', 'jasica', 'jessy', 'jessie', 
-            'hey jessica', 'ok jessica', 'hi jessica', 'hello jessica',
-            'dristi', 'drishti', 'jarvis', 'jarvez'
+            // Jessica variations & phonetic tolerances
+            'jessica', 'jesica', 'jess', 'jessika', 'jasica', 'jessy', 'jessie', 'jesika', 'jesca', 'jassica', 'jeccica',
+            'jessi', 'jesi', 'jassa', 'jessa', 'jesse', 'jassi', 'jessic', 'jesic', 'murgi',
+            'hey jessica', 'ok jessica', 'hi jessica', 'hello jessica', 'listen jessica', 'oye jessica', 'yo jessica',
+            'hey jess', 'ok jess', 'hi jess', 'hello jess',
+            // Jarvis aliases
+            'jarvis', 'jarvez', 'hey jarvis', 'ok jarvis'
           ]
 
-          // Check if speech contains wake word
+          // Check if speech contains wake word (Jessica)
           const hasWakeWord = wakeAliases.some(alias => rawText.includes(alias))
 
           // 2. Extract clean command by stripping any wake word or greeting prefixes
@@ -336,11 +358,11 @@ class DristiVoiceEngine {
           wakeAliases.forEach(alias => {
             commandText = commandText.replace(new RegExp(`\\b${alias}\\b`, 'gi'), ' ')
           })
-          commandText = commandText.replace(/^(hey|hi|hello|ok|please)\s+/gi, '').replace(/\s+/g, ' ').trim()
+          commandText = commandText.replace(/^(hey|hi|hello|ok|please|namaste|oye)\s+/gi, '').replace(/\s+/g, ' ').trim()
 
           // 3. If wake word was detected and we weren't listening for a command yet:
           if (hasWakeWord && !this.isCommandListening && this.store.voiceState !== VOICE_STATES.LISTENING) {
-            console.log('[Jessica] 🔥 WAKE WORD TRIGGERED:', rawText)
+            console.log('[Voice AI] 🔥 WAKE WORD TRIGGERED (Jessica):', rawText)
             this._onWakeDetected(false)
           }
 
@@ -507,6 +529,10 @@ class DristiVoiceEngine {
 
       const actionable = intents.filter(i => i && i.intent !== INTENTS.AI_QUERY)
       if (actionable.length > 0) {
+        // Dispatch raw transcript as voice command event for any modal listening (e.g. TacticalStreetReconModal)
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('dristi-voice-command', { detail: { command: transcript.toLowerCase(), intents: actionable } }))
+        }
         const response = await executeMultiIntents(actionable, lang)
         if (response) {
           this.store.addConversationTurn('assistant', response, true)
@@ -518,6 +544,11 @@ class DristiVoiceEngine {
           this.store.setVoiceState(VOICE_STATES.IDLE)
         }
         return
+      }
+
+      // Also broadcast unmatched transcripts for fallback modal listeners
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('dristi-voice-command', { detail: { command: transcript.toLowerCase() } }))
       }
 
       await this._streamAIResponse(transcript, lang)
@@ -892,6 +923,53 @@ class DristiVoiceEngine {
           disasterStore.setOpenDropdownId('source');
           break;
         }
+
+        // ── Tactical Street Recon (3D MapTiler Modal) ────────────
+        case 'OPEN_TACTICAL_RECON':
+        case 'OPEN_STREET_RECON':
+        case 'OPEN_3D_RECON': {
+          const ev = disasterStore.selectedEvent || disasterStore.tacticalReconEvent;
+          if (ev) {
+            disasterStore.openTacticalRecon(ev);
+          } else {
+            // Open with highest-priority event
+            const all = [...(disasterStore.filteredEvents || []), ...(disasterStore.events || [])];
+            const top = all.sort((a, b) => (b.priority || 0) - (a.priority || 0))[0];
+            if (top) { disasterStore.selectEvent(top); disasterStore.openTacticalRecon(top); }
+          }
+          break;
+        }
+
+        case 'CLOSE_TACTICAL_RECON':
+        case 'CLOSE_STREET_RECON':
+        case 'CLOSE_3D_RECON':
+          disasterStore.closeTacticalRecon();
+          break;
+
+        case 'TACTICAL_ZOOM_IN':
+        case 'RECON_ZOOM_IN':
+          window.dispatchEvent(new CustomEvent('dristi-voice-command', { detail: { command: 'zoom in' } }));
+          break;
+
+        case 'TACTICAL_ZOOM_OUT':
+        case 'RECON_ZOOM_OUT':
+          window.dispatchEvent(new CustomEvent('dristi-voice-command', { detail: { command: 'zoom out' } }));
+          break;
+
+        case 'TACTICAL_LAYER':
+        case 'RECON_LAYER':
+          window.dispatchEvent(new CustomEvent('dristi-voice-command', { detail: { command: `layer ${p}` } }));
+          break;
+
+        case 'TACTICAL_RINGS':
+        case 'RECON_RINGS':
+          window.dispatchEvent(new CustomEvent('dristi-voice-command', { detail: { command: 'toggle rings' } }));
+          break;
+
+        case 'TACTICAL_READ_BRIEF':
+        case 'RECON_READ_BRIEF':
+          window.dispatchEvent(new CustomEvent('dristi-voice-command', { detail: { command: 'read brief' } }));
+          break;
       }
 
       // Self-Learning Engine: persist newly resolved phrasing so it runs instantly locally next time!
@@ -925,6 +1003,11 @@ class DristiVoiceEngine {
     if (this.store.voiceState === VOICE_STATES.SPEAKING) {
       this.store.setVoiceState(VOICE_STATES.IDLE)
     }
+    setTimeout(() => {
+      if (this.store.isEnabled && this.store.isWakeWordArmed && !this.isSpeaking) {
+        this._startBrowserSpeechRecognition()
+      }
+    }, 150)
   }
 
   /**
@@ -935,6 +1018,7 @@ class DristiVoiceEngine {
       this.isSpeaking = false
       this.isCommandListening = false
       this.store.setVoiceState(VOICE_STATES.IDLE)
+      this._startBrowserSpeechRecognition()
       return Promise.resolve()
     }
 
@@ -969,7 +1053,7 @@ class DristiVoiceEngine {
             this.isCommandListening = false
             this.store.setVoiceState(VOICE_STATES.IDLE)
             setTimeout(() => {
-              if (this.store.isEnabled && this.store.isWakeWordArmed && !this._isRecognitionActive) {
+              if (this.store.isEnabled && this.store.isWakeWordArmed && !this.isSpeaking) {
                 this._startBrowserSpeechRecognition()
               }
             }, 200)
@@ -1003,6 +1087,11 @@ class DristiVoiceEngine {
 
     this.isSpeaking = false
     this.store.setVoiceState(VOICE_STATES.IDLE)
+    setTimeout(() => {
+      if (this.store.isEnabled && this.store.isWakeWordArmed && !this.isSpeaking) {
+        this._startBrowserSpeechRecognition()
+      }
+    }, 200)
     return Promise.resolve()
   }
 

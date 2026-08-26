@@ -13,8 +13,6 @@ export const useDisasterStore = create((set, get) => ({
   events: [],
   filteredEvents: [],
   aiEvents: [],
-  selectedEvent: null,
-  activeTab: 'live-feed', // 'live-feed', 'osint', 'settings', 'sitrep', 'social-analyzer'
   
   stats: {},
   sourceStatus: {},
@@ -50,6 +48,9 @@ export const useDisasterStore = create((set, get) => ({
   // Globe focus mode — when true, only selected event + emergency services shown
   globeFocusMode: false,
   isSatelliteMode: false,
+  mapStyleMode: 'global', // 'global' | 'satellite' | 'streets-3d'
+  isTacticalReconOpen: false,
+  tacticalReconEvent: null,
   nearbyServices: null, // { hospitals, police, rescue, shelters }
   globeZoomTrigger: null, // { action: 'ZOOM_IN' | 'ZOOM_OUT' | 'RESET', timestamp: number }
 
@@ -331,8 +332,14 @@ export const useDisasterStore = create((set, get) => ({
       }
     }
   },
-  clearSelectedEvent: () => set({ selectedEvent: null, globeFocusMode: false, isSatelliteMode: false, nearbyServices: null }),
-  setSatelliteMode: (val) => set({ isSatelliteMode: val }),
+  clearSelectedEvent: () => set({ selectedEvent: null, globeFocusMode: false, isSatelliteMode: false, mapStyleMode: 'global', nearbyServices: null }),
+  setSatelliteMode: (val) => set({ isSatelliteMode: Boolean(val), mapStyleMode: val ? 'satellite' : 'global' }),
+  setMapStyleMode: (mode) => set({ 
+    mapStyleMode: mode, 
+    isSatelliteMode: mode === 'satellite' || mode === 'streets-3d' 
+  }),
+  openTacticalRecon: (event) => set({ isTacticalReconOpen: true, tacticalReconEvent: event }),
+  closeTacticalRecon: () => set({ isTacticalReconOpen: false, tacticalReconEvent: null }),
 
   /**
    * Map actions

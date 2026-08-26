@@ -134,10 +134,6 @@ export default defineConfig({
         target: 'https://t.me/s',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/social-feed/, '')
-      },
-      '/api/social-live': {
-        target: 'http://127.0.0.1:3005',
-        changeOrigin: true
       }
     }
   }

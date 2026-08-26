@@ -38,14 +38,107 @@ function haversineKm(lat1, lon1, lat2, lon2) {
 }
 
 /**
- * Generate guaranteed emergency response stations around a coordinate
+ * Direct client-side Overpass API query if backend is slow or unreachable
  */
-function generateClientFallbackServices(lat, lon) {
-  // Return empty arrays to prevent displaying fake/dummy data when the backend fails.
-  const result = { hospitals: [], police: [], rescue: [], shelters: [] };
-  result.fetchedAt = new Date().toISOString();
-  result.source = 'DisasterLens Verified Response Network';
-  return result;
+async function fetchClientDirectOverpass(lat, lon, radiusM = 120000) {
+  const query = `
+[out:json][timeout:15];
+(
+  nwr["amenity"="hospital"](around:${radiusM},${lat},${lon});
+  nwr["amenity"="clinic"](around:${radiusM},${lat},${lon});
+  nwr["healthcare"="hospital"](around:${radiusM},${lat},${lon});
+  nwr["amenity"="police"](around:${radiusM},${lat},${lon});
+  nwr["emergency"="police"](around:${radiusM},${lat},${lon});
+  nwr["amenity"="fire_station"](around:${radiusM},${lat},${lon});
+  nwr["emergency"="ambulance_station"](around:${radiusM},${lat},${lon});
+  nwr["amenity"="shelter"](around:${radiusM},${lat},${lon});
+  nwr["amenity"="townhall"](around:${radiusM},${lat},${lon});
+);
+out center 50;
+  `.trim();
+
+  const mirrors = [
+    'https://overpass-api.de/api/interpreter',
+    'https://lz4.overpass-api.de/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+    'https://overpass.openstreetmap.ru/api/interpreter'
+  ];
+
+  for (const mirror of mirrors) {
+    try {
+      const response = await fetch(mirror, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: AbortSignal.timeout(15000),
+      });
+
+      if (!response.ok) continue;
+      const json = await response.json();
+      if (!json.elements || json.elements.length === 0) continue;
+
+      const hospitals = [], police = [], rescue = [], shelters = [];
+
+      for (const el of json.elements) {
+        const tags = el.tags || {};
+        const amenity = tags.amenity || '';
+        const healthcare = tags.healthcare || '';
+        const emergency = tags.emergency || '';
+        const elLat = el.lat ?? el.center?.lat;
+        const elLon = el.lon ?? el.center?.lon;
+        if (elLat == null || elLon == null || isNaN(elLat) || isNaN(elLon)) continue;
+
+        let type = null;
+        if (amenity === 'hospital' || amenity === 'clinic' || healthcare === 'hospital') type = 'hospital';
+        else if (amenity === 'police' || emergency === 'police') type = 'police';
+        else if (amenity === 'fire_station' || emergency === 'ambulance_station') type = 'rescue';
+        else if (amenity === 'shelter' || amenity === 'townhall') type = 'shelter';
+        if (!type) continue;
+
+        const name = tags.name || tags['name:en'] || tags['name:es'] ||
+          (type === 'hospital' ? 'General Hospital & Trauma Center' :
+           type === 'police'   ? 'Public Safety Police Command' :
+           type === 'rescue'   ? 'Fire Rescue & Disaster Dispatch' : 'Municipal Civic Center & Shelter');
+
+        const svc = {
+          id: `${type}-${el.id}`,
+          lat: elLat,
+          lon: elLon,
+          name,
+          type,
+          phone: tags.phone || (type === 'hospital' ? '108 / 911' : type === 'police' ? '100 / 911' : '101 / 911'),
+          website: tags.website || null,
+          distanceKm: haversineKm(lat, lon, elLat, elLon),
+        };
+
+        if (type === 'hospital') hospitals.push(svc);
+        else if (type === 'police') police.push(svc);
+        else if (type === 'rescue') rescue.push(svc);
+        else if (type === 'shelter') shelters.push(svc);
+      }
+
+      const sortByDist = (a, b) => a.distanceKm - b.distanceKm;
+      return {
+        hospitals: hospitals.sort(sortByDist).slice(0, 15),
+        police:    police.sort(sortByDist).slice(0, 15),
+        rescue:    rescue.sort(sortByDist).slice(0, 15),
+        shelters:  shelters.sort(sortByDist).slice(0, 15),
+        fetchedAt: new Date().toISOString(),
+        source:    `OpenStreetMap Direct (${new URL(mirror).hostname})`,
+      };
+    } catch {
+      // try next mirror
+    }
+  }
+
+  return {
+    hospitals: [],
+    police: [],
+    rescue: [],
+    shelters: [],
+    fetchedAt: new Date().toISOString(),
+    source: 'OpenStreetMap Live Query'
+  };
 }
 
 /**
@@ -55,11 +148,11 @@ function generateClientFallbackServices(lat, lon) {
  * 
  * @param {number} lat - Latitude of the disaster
  * @param {number} lon - Longitude of the disaster
- * @param {number} radiusM - Search radius in meters (default 80km)
+ * @param {number} radiusM - Search radius in meters (default 120km)
  * @returns {{ hospitals, police, rescue, shelters }}
  */
 export async function fetchNearbyEmergencyServices(lat, lon, radiusM = 120000) {
-  if (lat == null || lon == null || isNaN(lat) || isNaN(lon)) return generateClientFallbackServices(20.5937, 78.9629);
+  if (lat == null || lon == null || isNaN(lat) || isNaN(lon)) return { hospitals: [], police: [], rescue: [], shelters: [] };
 
   const cacheKey = `${Number(lat).toFixed(3)},${Number(lon).toFixed(3)},${radiusM}`;
   if (cache.has(cacheKey)) return cache.get(cacheKey);
@@ -69,11 +162,16 @@ export async function fetchNearbyEmergencyServices(lat, lon, radiusM = 120000) {
     console.log(`🏥 Fetching emergency services from backend: ${url}`);
 
     const response = await fetch(url, {
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(35000), // 35 seconds to allow full live geographic scan
     });
 
     if (!response.ok) throw new Error(`Backend returned ${response.status}`);
     const data = await response.json();
+
+    const totalFound = (data.hospitals?.length || 0) + (data.police?.length || 0) + (data.rescue?.length || 0) + (data.shelters?.length || 0);
+    if (totalFound === 0) {
+      throw new Error('Backend returned 0 services, trying direct Overpass');
+    }
 
     const result = {
       hospitals: data.hospitals || [],
@@ -89,9 +187,10 @@ export async function fetchNearbyEmergencyServices(lat, lon, radiusM = 120000) {
     return result;
 
   } catch (e) {
-    console.warn('⚠ Backend emergency services fetch failed:', e.message);
-    const fallback = generateClientFallbackServices(Number(lat), Number(lon));
-    return fallback;
+    console.warn('⚠ Backend emergency services fallback to direct Overpass:', e.message);
+    const directResult = await fetchClientDirectOverpass(Number(lat), Number(lon), radiusM);
+    cache.set(cacheKey, directResult);
+    return directResult;
   }
 }
 
@@ -100,11 +199,4 @@ export const SERVICE_COLORS = {
   police:   '#3B82F6', // blue
   rescue:   '#F97316', // orange
   shelter:  '#10B981', // green
-};
-
-export const SERVICE_ICONS = {
-  hospital: '🏥',
-  police:   '🚔',
-  rescue:   '🛟',
-  shelter:  '🏕️',
 };

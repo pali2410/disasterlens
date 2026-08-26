@@ -441,10 +441,9 @@ export default function AnimatedModuleGraph({
                 fontWeight="700"
                 fill="#c8a050"
                 letterSpacing="0.08em"
-                textTransform="uppercase"
                 fontFamily="'Inter', monospace"
               >
-                {layer.name}
+                {layer.name?.toUpperCase()}
               </text>
             </g>
           );

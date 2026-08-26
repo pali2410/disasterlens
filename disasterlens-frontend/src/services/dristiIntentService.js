@@ -41,6 +41,14 @@ export const INTENTS = {
   AI_QUERY: 'AI_QUERY',
   // Page navigation
   OPEN_MIND: 'OPEN_MIND',
+  // Tactical Street Recon (3D MapTiler)
+  OPEN_TACTICAL_RECON: 'OPEN_TACTICAL_RECON',
+  CLOSE_TACTICAL_RECON: 'CLOSE_TACTICAL_RECON',
+  TACTICAL_ZOOM_IN: 'TACTICAL_ZOOM_IN',
+  TACTICAL_ZOOM_OUT: 'TACTICAL_ZOOM_OUT',
+  TACTICAL_LAYER: 'TACTICAL_LAYER',
+  TACTICAL_RINGS: 'TACTICAL_RINGS',
+  TACTICAL_READ_BRIEF: 'TACTICAL_READ_BRIEF',
 }
 
 const PATTERNS = {
@@ -74,12 +82,21 @@ const PATTERNS = {
     /filter\s+band/i
   ],
   OPEN_CHAT: [
-    /(?:open|opened|opening|show|view|kholo|talk|ask)\s*(?:to\s*)?(?:disaster\s*lens\s*ai|disasterlens\s*ai|disaster\s*lens\s*chat|disasterlens\s*chat|disaster\s*lens|ai\s+chat|chat\s+module|chatbot|chat\s+assistant|assistant|chat|yahi\s+check|yahi\s+chat|yahi|a\s+h\s+chat)/i,
-    /chat\s+kholo/i
+    // Direct "search/ask/query <something> in ai chat"
+    /(?:search|ask|query|find|check|tell\s+me)\s+(?:about\s+|for\s+)?(.+?)\s+(?:in|on|using|via|through|from)\s+(?:ai\s*chat|ai\s*chart|ai\s*cat|ai\s*card|ai\s*bot|chat|chart|chatbot|assistant)/i,
+    // "in ai chat search/ask <something>"
+    /(?:in|on|using|via)\s+(?:ai\s*chat|ai\s*chart|ai\s*cat|ai\s*card|ai\s*bot|chat|chart|chatbot|assistant)\s*(?:,|\s+)?\s*(?:search|ask|query|find|tell\s+me)?\s*(.*)/i,
+    // "search in ai chat for <something>"
+    /(?:search|ask|query|find)\s+(?:in\s+)?(?:ai\s*chat|ai\s*chart|ai\s*cat|ai\s*card|ai\s*bot|chat|chart|chatbot|assistant)\s*(?:for|about)?\s*(.*)/i,
+    // "open/show/launch ai chat"
+    /(?:open|opened|opening|show|view|kholo|talk|ask|launch|start|use|go\s+to)\s*(?:to\s*)?(?:disaster\s*lens\s*ai|disasterlens\s*ai|disaster\s*lens\s*chat|disasterlens\s*chat|disaster\s*lens|ai\s+chat|ai\s+chart|ai\s+char|ai\s+cat|ai\s+card|ai\s+check|ai\s+shard|ai\s+talk|chat\s+module|chatbot|chat\s+assistant|chat\s+bot|assistant|chat|chart|yahi\s+check|yahi\s+chat|yahi|a\s+h\s+chat|ai\s*chat)/i,
+    /(?:chat|chart|chatbot)\s*(?:mein|me|pe)?\s*(?:search\s*karo|pucho|kholo)/i,
+    /^(?:open\s+)?ai\s+(?:chat|chart|cat|talk|bot|assistant)$/i
   ],
   CLOSE_CHAT: [
-    /(?:close|closed|closing|hide|dismiss|shut|exit|band)\s*(?:the\s*)?(?:disaster\s*lens\s*ai|disasterlens\s*ai|disaster\s*lens\s*chat|disasterlens\s*chat|disaster\s*lens|ai\s+chat|chat\s+module|chatbot|chat\s+assistant|assistant|chat|yahi\s+check|yahi\s+chat|yahi|a\s+h\s+chat|a\s+h)/i,
-    /chat\s+band/i
+    /(?:close|closed|closing|hide|dismiss|shut|exit|band)\s*(?:the\s*)?(?:disaster\s*lens\s*ai|disasterlens\s*ai|disaster\s*lens\s*chat|disasterlens\s*chat|disaster\s*lens|ai\s+chat|ai\s+chart|ai\s+char|ai\s+cat|ai\s+card|ai\s+check|chat\s+module|chatbot|chat\s+assistant|assistant|chat|chart|yahi\s+check|yahi\s+chat|yahi|a\s+h\s+chat|a\s+h)/i,
+    /(?:chat|chart|chatbot)\s+band/i,
+    /^(?:close\s+)?ai\s+(?:chat|chart|cat|talk|bot|assistant)$/i
   ],
   CLOSE_PREDICTION: [
     /(?:close|closed|closing|hide|dismiss|band\s*karo|band|shut|off)\s*(?:the\s*)?(?:ai\s*risk|risk\s*forecasting|risk\s*forecast|risk\s*podcast|prediction|predictive|risk\s*module|risk\s*modal|risk\s*model|risk\s*panel|forecast\s*module|forecast\s*panel|forecasting\s*module|early\s*warning|forecast|ai|modal|module|panel|window|air\s*is|air\s*forecast)/i,
@@ -92,8 +109,35 @@ const PATTERNS = {
     /(?:ai\s*risk\s*forecast|risk\s*forecast|predictive\s*forecast|early\s*warning\s*forecast)/i
   ],
   PREDICT_DISASTER: [
-    /(?:predict|forecast|early warning|risk assessment|future risk|disaster prediction|predict disaster|predict risk|risk forecast|risk podcast|search)\s*(?:for|in|at|on|and\s+search)?\s*(.*)/i,
+    /(?:predict|forecast|early\s*warning|risk\s*assessment|future\s*risk|disaster\s*prediction|predict\s*disaster|predict\s*risk|risk\s*forecast|risk\s*podcast)\s*(?:for|in|at|on)?\s*(.*)/i,
     /(?:kya.*disaster.*hoga|bhavishya.*khatra|khatra.*batao|prediction.*dikhao)/i
+  ],
+
+  // Tactical Street Recon — 3D MapTiler Ground Inspection
+  OPEN_TACTICAL_RECON: [
+    /(?:open|show|launch|start|explore|kholo|inspect).*(?:disaster|this|event|incident|location)?.*(?:in\s*)?(?:3d\s*street|3d\s*sterr|street\s*view|tactical\s*recon|street\s*recon|building\s*recon|ground\s*recon|ground\s*view|3d\s*recon|3d\s*view|maptiler|ground|3d\s*buildings?)/i,
+    /(?:tactical|recon|street\s*recon|3d\s*view|3d\s*street)\s+kholo/i,
+    /show\s*(?:me\s*)?(?:the\s*)?(?:3d|three\s*d|three\s*dimensional)\s*(?:street|map|view|building)/i,
+  ],
+  CLOSE_TACTICAL_RECON: [
+    /(?:close|exit|dismiss|shut|hide|band|band\s*karo)\s*(?:the\s*|this\s*)?(?:panel|pannnler|modal|view|recon|tactical|3d\s*street|street\s*recon|building\s*recon|maptiler)/i,
+    /(?:recon|tactical|street\s*view|3d\s*view|ground\s*view)\s+band/i,
+  ],
+  TACTICAL_ZOOM_IN: [
+    /(?:zoom\s*in|closer|zoom\s*closer)\s*(?:on\s*(?:the\s*)?(?:recon|3d|street|tactical|map))?/i,
+  ],
+  TACTICAL_ZOOM_OUT: [
+    /(?:zoom\s*out|pull\s*back|wider)\s*(?:on\s*(?:the\s*)?(?:recon|3d|street|tactical|map))?/i,
+  ],
+  TACTICAL_LAYER: [
+    /(?:switch|change|set|select|use)?\s*(?:to\s*)?(?:satellite\s*hybrid|satlaight\s*hybrid|satellite|satlaight|hybrid|dark\s*tactical|dark\s*taticla|dark|3d\s*streets?|streets?\s*v4|3d\s*sterr|streets?)\s*(?:layer|mode|view|map)?/i,
+  ],
+  TACTICAL_RINGS: [
+    /(?:toggle|show|hide)\s*(?:the\s*)?(?:hazard\s*rings?|rings?|perimeter|danger\s*zone|zones?)/i,
+  ],
+  TACTICAL_READ_BRIEF: [
+    /(?:read|speak|read\s*aloud|tell\s*me|explain)\s*(?:the\s*)?(?:brief|situation\s*brief|situation|ai\s*brief|report|sitrep|intel|briefing)/i,
+    /(?:what\s*(?:is|are|happened|s).*(?:situation|report|happening)|explain\s*(?:the\s*)?disaster|situation\s*update)/i,
   ],
 
   // View Controls
@@ -263,8 +307,6 @@ export const KNOWN_COORDS = {
   'paris': { lat: 48.8566, lon: 2.3522 },
   'italy': { lat: 41.8719, lon: 12.5674 },
   'spain': { lat: 40.4637, lon: -3.7492 },
-  'united kingdom': { lat: 55.3781, lon: -3.4360 },
-  'uk': { lat: 55.3781, lon: -3.4360 },
   'london': { lat: 51.5074, lon: -0.1278 },
   'russia': { lat: 61.5240, lon: 105.3188 },
   'pakistan': { lat: 30.3753, lon: 69.3451 },
@@ -531,15 +573,55 @@ export async function detectSingleIntent(transcript) {
   if (PATTERNS.VIEW_3D.some(p => p.test(text))) return { intent: INTENTS.VIEW_3D }
   if (PATTERNS.VIEW_SATELLITE.some(p => p.test(text))) return { intent: INTENTS.VIEW_SATELLITE }
 
+  // ── Tactical Street Recon (3D MapTiler Modal) ──────────────────────────
+  if (PATTERNS.CLOSE_TACTICAL_RECON.some(p => p.test(text))) {
+    return { intent: INTENTS.CLOSE_TACTICAL_RECON }
+  }
+  if (PATTERNS.OPEN_TACTICAL_RECON.some(p => p.test(text))) {
+    return { intent: INTENTS.OPEN_TACTICAL_RECON }
+  }
+  if (PATTERNS.TACTICAL_LAYER.some(p => p.test(text))) {
+    let layer = 'streets'
+    if (/satellite|satlaight|hybrid/i.test(text)) layer = 'hybrid'
+    else if (/dark/i.test(text)) layer = 'dark'
+    return { intent: INTENTS.TACTICAL_LAYER, params: { layer } }
+  }
+  if (PATTERNS.TACTICAL_RINGS.some(p => p.test(text))) {
+    return { intent: INTENTS.TACTICAL_RINGS }
+  }
+  if (PATTERNS.TACTICAL_READ_BRIEF.some(p => p.test(text))) {
+    return { intent: INTENTS.TACTICAL_READ_BRIEF }
+  }
+  if (PATTERNS.TACTICAL_ZOOM_IN.some(p => p.test(text))) {
+    return { intent: INTENTS.TACTICAL_ZOOM_IN }
+  }
+  if (PATTERNS.TACTICAL_ZOOM_OUT.some(p => p.test(text))) {
+    return { intent: INTENTS.TACTICAL_ZOOM_OUT }
+  }
+
   // ── Navigation & Panels ──────────────────────────────────────────────────
   if (PATTERNS.OPEN_FEED.some(p => p.test(text))) return { intent: 'OPEN_FEED' }
   if (PATTERNS.CLOSE_FEED.some(p => p.test(text))) return { intent: 'CLOSE_FEED' }
   if (PATTERNS.OPEN_CHAT.some(p => p.test(text))) {
     let query = ''
-    const match = text.match(/(?:and\s+search(?:\s+for)?|and\s+ask|and\s+tell(?:\s+me)?|and\s+find|and\s+query|search\s+for|search|about|for|ask|tell\s+me)\s+(.*)/i)
-    if (match && match[1]) {
-      query = match[1].replace(/\b(?:in\s+ai\s+chat|in\s+chat|from\s+ai\s+chat|using\s+ai|please|can\s+you)\b/gi, ' ').trim()
+    // 1. Check "search <query> in ai chat"
+    const m1 = text.match(/(?:search|ask|query|find|check|tell\s+me)\s+(?:about\s+|for\s+)?(.+?)\s+(?:in|on|using|via|through|from)\s+(?:ai\s*chat|ai\s*chart|ai\s*cat|ai\s*card|ai\s*bot|chat|chart|chatbot|assistant)/i)
+    if (m1 && m1[1]) {
+      query = m1[1].trim()
+    } else {
+      // 2. Check "in ai chat search/ask <query>"
+      const m2 = text.match(/(?:in|on|using|via)\s+(?:ai\s*chat|ai\s*chart|ai\s*cat|ai\s*card|ai\s*bot|chat|chart|chatbot|assistant)\s*(?:,|\s+)?\s*(?:search|ask|query|find|tell\s+me)?\s*(.*)/i)
+      if (m2 && m2[1]) {
+        query = m2[1].trim()
+      } else {
+        // 3. Check "open ai chat and search <query>"
+        const match = text.match(/(?:and\s+search(?:\s+for)?|and\s+ask|and\s+tell(?:\s+me)?|and\s+find|and\s+query|search\s+for|search|about|for|ask|tell\s+me)\s+(.*)/i)
+        if (match && match[1]) {
+          query = match[1].replace(/\b(?:in\s+ai\s+chat|in\s+chat|from\s+ai\s+chat|using\s+ai|please|can\s+you|in\s+ai\s+chart|in\s+chart)\b/gi, ' ').trim()
+        }
+      }
     }
+    query = query.replace(/\b(?:in\s+ai\s+chat|in\s+chat|from\s+ai\s+chat|using\s+ai|in\s+ai\s+chart|in\s+chart)\b/gi, '').trim()
     return { intent: 'OPEN_CHAT', params: { query } }
   }
   if (PATTERNS.CLOSE_CHAT.some(p => p.test(text))) return { intent: 'CLOSE_CHAT' }
@@ -767,13 +849,23 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
       disasterStore.setSatelliteMode(true)
       return lang === 'hi' ? "सैटेलाइट मैप व्यू पर स्विच कर रहा हूं।" : "Switching to satellite map view."
 
-    case INTENTS.ZOOM_IN:
-      disasterStore.triggerGlobeZoom({ action: 'ZOOM_IN' })
-      return lang === 'hi' ? "ज़ूम इन कर रहा हूं।" : "Zooming in on the globe."
+    case INTENTS.ZOOM_IN: {
+      const p = params?.percent
+      disasterStore.triggerGlobeZoom('ZOOM_IN', p)
+      if (p != null) {
+        return lang === 'hi' ? `ग्लोब को ${p}% ज़ूम इन कर रहा हूं।` : lang === 'gu' ? `ગ્લોબ ${p}% ઝૂમ ઇન કરી રહ્યો છું.` : `Zooming in globe by ${p} percent.`
+      }
+      return lang === 'hi' ? "ग्लोब ज़ूम इन कर रहा हूं।" : lang === 'gu' ? "ગ્લોબ ઝૂમ ઇન કરી રહ્યો છું." : "Zooming in on the globe."
+    }
 
-    case INTENTS.ZOOM_OUT:
-      disasterStore.triggerGlobeZoom({ action: 'ZOOM_OUT' })
-      return lang === 'hi' ? "ज़ूम आउट कर रहा हूं।" : "Zooming out on the globe."
+    case INTENTS.ZOOM_OUT: {
+      const p = params?.percent
+      disasterStore.triggerGlobeZoom('ZOOM_OUT', p)
+      if (p != null) {
+        return lang === 'hi' ? `ग्लोब को ${p}% ज़ूम आउट कर रहा हूं।` : lang === 'gu' ? `ગ્લોબ ${p}% ઝૂમ આઉટ કરી રહ્યો છું.` : `Zooming out globe by ${p} percent.`
+      }
+      return lang === 'hi' ? "ग्लोब ज़ूम आउट कर रहा हूं।" : lang === 'gu' ? "ગ્લોબ ઝૂમ આઉટ કરી રહ્યો છું." : "Zooming out the globe view."
+    }
 
     case 'OPEN_FEED':
       disasterStore.setFeedSidebarOpen(true)
@@ -923,9 +1015,75 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
       disasterStore.setFeedSidebarOpen(false)
       disasterStore.setSidebarOpen(false)
       disasterStore.setChatSidebarOpen(false)
+      disasterStore.closeTacticalRecon()
       disasterStore.clearSelectedEvent()
       return lang === 'hi' ? "सभी पैनल और मॉडल्स बंद कर दिए।" : "All panels and modals dismissed."
     }
+
+    // ── Tactical Street Recon Actions ─────────────────────────────
+    case INTENTS.OPEN_TACTICAL_RECON:
+    case 'OPEN_TACTICAL_RECON': {
+      const ev = disasterStore.selectedEvent || disasterStore.tacticalReconEvent
+      if (ev) {
+        disasterStore.openTacticalRecon(ev)
+        return lang === 'hi'
+          ? `3D टैक्टिकल स्ट्रीट रिकॉन खोल रहा हूं — ${ev.title}`
+          : `Opening 3D Street Recon for ${ev.title}.`
+      }
+      // Fall back to highest-priority event
+      const all = [...(disasterStore.filteredEvents || []), ...(disasterStore.events || [])]
+      const top = all.sort((a, b) => (b.priority || 0) - (a.priority || 0))[0]
+      if (top) {
+        disasterStore.selectEvent(top)
+        disasterStore.openTacticalRecon(top)
+        return lang === 'hi'
+          ? `3D टैक्टिकल रिकॉन खोल रहा हूं — ${top.title}`
+          : `Opening 3D Street Recon for ${top.title}.`
+      }
+      return lang === 'hi' ? 'कोई एक्टिव डिसास्टर नहीं है।' : 'Please select a disaster event first.'
+    }
+
+    case INTENTS.CLOSE_TACTICAL_RECON:
+    case 'CLOSE_TACTICAL_RECON':
+      disasterStore.closeTacticalRecon()
+      return lang === 'hi' ? 'टैक्टिकल रिकॉन मोडल बंद किया।' : 'Closing the 3D tactical recon view.'
+
+    case INTENTS.TACTICAL_ZOOM_IN:
+    case 'TACTICAL_ZOOM_IN':
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('dristi-voice-command', { detail: { command: 'zoom in' } }))
+      }
+      return lang === 'hi' ? 'रिकॉन मैप पर ज़ूम इन कर रहा हूं।' : 'Zooming in on the tactical recon map.'
+
+    case INTENTS.TACTICAL_ZOOM_OUT:
+    case 'TACTICAL_ZOOM_OUT':
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('dristi-voice-command', { detail: { command: 'zoom out' } }))
+      }
+      return lang === 'hi' ? 'रिकॉन मैप पर ज़ूम आउट कर रहा हूं।' : 'Zooming out on the tactical recon map.'
+
+    case INTENTS.TACTICAL_LAYER:
+    case 'TACTICAL_LAYER': {
+      const lyr = (params.layer || '').toLowerCase()
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('dristi-voice-command', { detail: { command: `layer ${lyr}` } }))
+      }
+      return lang === 'hi' ? `लेयर बदल रहा हूं: ${lyr}` : `Switching recon map to ${lyr} layer.`
+    }
+
+    case INTENTS.TACTICAL_RINGS:
+    case 'TACTICAL_RINGS':
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('dristi-voice-command', { detail: { command: 'toggle rings' } }))
+      }
+      return lang === 'hi' ? 'हैज़र्ड रिंग्स टॉगल किए।' : 'Toggled the hazard perimeter rings.'
+
+    case INTENTS.TACTICAL_READ_BRIEF:
+    case 'TACTICAL_READ_BRIEF':
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('dristi-voice-command', { detail: { command: 'read brief' } }))
+      }
+      return lang === 'hi' ? 'AI सिचुएशन ब्रीफ पढ़ रहा हूं।' : 'Reading the AI situation brief aloud.'
 
     case 'OPEN_PREDICTION':
     case 'PREDICT_DISASTER': {
@@ -1107,24 +1265,6 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
       return `Incident Detail ${timeStr} for ${loc}: ${title}. Priority severity is ${prio} out of 100. Safety Precautions & Mitigation: ${precaution}`
     }
 
-    case INTENTS.ZOOM_IN: {
-      const p = params.percent
-      disasterStore.triggerGlobeZoom('ZOOM_IN', p)
-      if (p != null) {
-        return lang === 'hi' ? `ग्लोब को ${p}% ज़ूम इन कर रहा हूं।` : lang === 'gu' ? `ગ્લોબ ${p}% ઝૂમ ઇન કરી રહ્યો છું.` : `Zooming in globe by ${p} percent.`
-      }
-      return lang === 'hi' ? "ग्लोब ज़ूम इन कर रहा हूं।" : lang === 'gu' ? "ગ્લોબ ઝૂમ ઇન કરી રહ્યો છું." : "Zooming in on the globe."
-    }
-
-    case INTENTS.ZOOM_OUT: {
-      const p = params.percent
-      disasterStore.triggerGlobeZoom('ZOOM_OUT', p)
-      if (p != null) {
-        return lang === 'hi' ? `ग्लोब को ${p}% ज़ूम आउट कर रहा हूं।` : lang === 'gu' ? `ગ્લોબ ${p}% ઝૂમ આઉટ કરી રહ્યો છું.` : `Zooming out globe by ${p} percent.`
-      }
-      return lang === 'hi' ? "ग्लोब ज़ूम आउट कर रहा हूं।" : lang === 'gu' ? "ગ્लोબ ઝૂમ આઉટ કરી રહ્યો છું." : "Zooming out the globe view."
-    }
-
     case INTENTS.CLEAR_EVENT:
       disasterStore.clearSelectedEvent()
       disasterStore.setSatelliteMode(false)
@@ -1140,54 +1280,6 @@ export async function executeIntent(intent, params = {}, lang = 'en') {
         body: JSON.stringify({ targetLocation: '' })
       }).catch(() => {})
       return lang === 'hi' ? "सभी फ़िल्टर और टारगेट रीसेट कर दिए।" : "All filters and target locks reset to global view."
-
-    case 'SET_PRIORITY': {
-      const level = (params.level || '').toLowerCase()
-      let pVal = 0
-      let label = 'all priorities'
-      if (level.includes('crit') || level.includes('85') || level.includes('very high')) {
-        pVal = 85; label = 'critical 85+'
-      } else if (level.includes('high') || level.includes('65')) {
-        pVal = 65; label = 'high 65+'
-      } else if (level.includes('med') || level.includes('40')) {
-        pVal = 40; label = 'medium 40+'
-      }
-      disasterStore.setFilter('minPriority', pVal)
-      return `Minimum priority filter set to ${label}.`
-    }
-
-    case 'SET_TIME_RANGE': {
-      const range = (params.range || '').toLowerCase()
-      let sinceVal = null
-      let label = 'all time'
-      if (range.includes('24') || range.includes('day') || range.includes('today')) {
-        sinceVal = new Date(Date.now() - 86400000).toISOString()
-        label = 'the last 24 hours'
-      } else if (range.includes('7') || range.includes('week')) {
-        sinceVal = new Date(Date.now() - 604800000).toISOString()
-        label = 'the last 7 days'
-      } else if (range.includes('1') || range.includes('hour')) {
-        sinceVal = new Date(Date.now() - 3600000).toISOString()
-        label = 'the last 1 hour'
-      } else if (range.includes('6')) {
-        sinceVal = new Date(Date.now() - 21600000).toISOString()
-        label = 'the last 6 hours'
-      }
-      disasterStore.setFilter('since', sinceVal)
-      return `Time range filter set to ${label}.`
-    }
-
-    case 'SET_SOURCE_FILTER': {
-      const src = (params.source || '').toLowerCase()
-      let matchedSource = []
-      if (src.includes('google')) matchedSource = ['Google News']
-      else if (src.includes('gdacs')) matchedSource = ['GDACS']
-      else if (src.includes('nasa')) matchedSource = ['NASA_EONET']
-      else if (src.includes('usgs')) matchedSource = ['USGS']
-      else if (src.includes('relief')) matchedSource = ['RELIEFWEB']
-      disasterStore.setFilter('sources', matchedSource)
-      return `Filtered disaster feed to ${params.source}.`
-    }
 
     case INTENTS.STOP_SPEAKING:
       return null

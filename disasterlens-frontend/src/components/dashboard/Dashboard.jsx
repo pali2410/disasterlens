@@ -9,6 +9,7 @@ import GlobalAIAnalyzer from '../global-ai/GlobalAIAnalyzer'
 import DisasterChat from '../chat/DisasterChat'
 import DristiAgent from '../dristi/DristiAgent'
 import DisasterPredictionModal from './DisasterPredictionModal'
+import TacticalStreetReconModal from './TacticalStreetReconModal'
 import clsx from 'clsx'
 
 import JarvisVoiceVisualizer from './JarvisVoiceVisualizer'
@@ -32,7 +33,7 @@ export default function Dashboard() {
   return (
     <div className="relative h-screen w-screen overflow-hidden flex flex-col font-sans">
       
-      {/* Absolute Background: 3D Globe renders across the entire screen underneath everything */}
+      {/* 3D Globe renders across the entire screen underneath everything */}
       <div className="absolute inset-0 z-0">
         <IncidentGlobe />
       </div>
@@ -114,12 +115,7 @@ export default function Dashboard() {
           >
             <div className="w-[400px] xl:w-[460px] h-full flex flex-col pointer-events-auto">
               <NeuPanel className="flex-1 flex flex-col min-h-0">
-                <div className="px-5 py-3 shrink-0" style={{ borderBottom: '1px solid var(--neu-border)' }}>
-                  <h3 className="font-bold text-[12px] uppercase tracking-widest" style={{ color: 'var(--neu-accent)' }}>Real-Time Intelligence Feed</h3>
-                </div>
-                <div className="flex-1 overflow-y-auto p-2">
-                  <LiveFeed />
-                </div>
+                <LiveFeed />
               </NeuPanel>
             </div>
             
@@ -181,6 +177,9 @@ export default function Dashboard() {
 
       {/* AI Early Warning & Disaster Prediction Modal */}
       <DisasterPredictionModal />
+
+      {/* MapTiler 3D Street & Building Tactical Reconnaissance Modal */}
+      <TacticalStreetReconModal />
     </div>
   )
 }

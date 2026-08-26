@@ -81,7 +81,7 @@ if whisper_model is None:
     whisper_model = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=8)
     print("✅ Active STT Engine: Whisper Base.en ready on CPU!", flush=True)
 
-DISASTER_INITIAL_PROMPT = "Jessica dashboard voice assistant: open forecast, weather in Sargasan, live feed, 3D globe."
+DISASTER_INITIAL_PROMPT = "Jessica dashboard voice assistant: open forecast, weather in Sargasan, live feed, 3D globe, Jessica."
 
 def sync_transcribe(audio_chunk):
     # Ensure minimum audio length of 0.35 seconds (5600 samples at 16kHz)

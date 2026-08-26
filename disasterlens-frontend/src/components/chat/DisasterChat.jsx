@@ -2,7 +2,6 @@ import { useState, useRef, useEffect, useCallback, forwardRef, useImperativeHand
 import { useDisasterStore } from "../../store/useDisasterStore";
 import { geocodeLocationName } from "../../services/dristiContextService";
 import {
-  Bot,
   Send,
   Trash2,
   Zap,
@@ -13,6 +12,58 @@ import {
   Clock,
   Mic,
 } from "lucide-react";
+
+// Custom Unique DisasterLens AI Holographic Optic Emblem
+function DisasterLensAILogo({ size = 24, className = "" }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+    >
+      <defs>
+        <linearGradient id="dl-gradient-1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#06B6D4" />
+          <stop offset="50%" stopColor="#3B82F6" />
+          <stop offset="100%" stopColor="#8B5CF6" />
+        </linearGradient>
+        <radialGradient id="dl-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#06B6D4" stopOpacity="0.8" />
+          <stop offset="70%" stopColor="#8B5CF6" stopOpacity="0.2" />
+          <stop offset="100%" stopColor="#0F172A" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Background Neural Glow */}
+      <circle cx="24" cy="24" r="22" fill="url(#dl-glow)" />
+
+      {/* Hexagonal Outer Lens Aperture */}
+      <polygon
+        points="24,4 40,13 40,35 24,44 8,35 8,13"
+        stroke="url(#dl-gradient-1)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        fill="rgba(15, 23, 42, 0.85)"
+      />
+
+      {/* Radar Coordinate Rings */}
+      <circle cx="24" cy="24" r="14" stroke="#06B6D4" strokeWidth="1.2" strokeDasharray="3 3" opacity="0.75" />
+      <circle cx="24" cy="24" r="8" stroke="#8B5CF6" strokeWidth="1.5" opacity="0.9" />
+
+      {/* Central Quantum Optic Core */}
+      <circle cx="24" cy="24" r="3.5" fill="#22D3EE" />
+
+      {/* Crosshair Targeting Beacons */}
+      <line x1="24" y1="6" x2="24" y2="10" stroke="#22D3EE" strokeWidth="2" strokeLinecap="round" />
+      <line x1="24" y1="38" x2="24" y2="42" stroke="#22D3EE" strokeWidth="2" strokeLinecap="round" />
+      <line x1="6" y1="24" x2="10" y2="24" stroke="#22D3EE" strokeWidth="2" strokeLinecap="round" />
+      <line x1="38" y1="24" x2="42" y2="24" stroke="#22D3EE" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 const QUICK_PROMPTS = [
   {
@@ -219,8 +270,8 @@ function DisasterChat({ }, ref) {
       {/* Header */}
       <div style={{ padding:'14px 16px', borderBottom:'1px solid var(--border-2)', flexShrink:0, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
         <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-          <div style={{ width:34, height:34, borderRadius:10, background:'var(--violet-dim)', border:'1px solid var(--violet)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-            <Bot size={18} style={{ color:'var(--violet)' }} />
+          <div style={{ width:36, height:36, borderRadius:10, background:'rgba(6,182,212,0.12)', border:'1.5px solid rgba(6,182,212,0.5)', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 0 14px rgba(6,182,212,0.25)' }}>
+            <DisasterLensAILogo size={22} />
           </div>
           <div>
             <div style={{ fontWeight:800, fontSize:13, color:'var(--text)' }}>DisasterLens AI</div>
@@ -269,17 +320,18 @@ function DisasterChat({ }, ref) {
           >
             <div
               style={{
-                width: 56,
-                height: 56,
-                borderRadius: 16,
-                background: "var(--violet-dim)",
-                border: "1px solid var(--violet)",
+                width: 64,
+                height: 64,
+                borderRadius: 18,
+                background: "rgba(6,182,212,0.12)",
+                border: "1.5px solid rgba(6,182,212,0.5)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                boxShadow: "0 0 25px rgba(6,182,212,0.3)",
               }}
             >
-              <Bot size={28} style={{ color: "var(--violet)" }} />
+              <DisasterLensAILogo size={38} />
             </div>
             <div style={{ textAlign: "center" }}>
               <div

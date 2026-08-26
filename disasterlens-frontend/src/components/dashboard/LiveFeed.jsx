@@ -1,25 +1,14 @@
 import { useState, useMemo } from 'react'
-import { ExternalLink, MapPin, Clock, ChevronDown, ChevronUp, Activity, Droplets, Wind, Flame, Mountain, MountainSnow, Sun, Biohazard, Factory, Zap, ShieldCheck, Radar, RotateCcw, Radio } from 'lucide-react'
+import { ExternalLink, MapPin, Clock, ChevronDown, ChevronUp, Activity, Droplets, Wind, Flame, Mountain, MountainSnow, Sun, Biohazard, Factory, Zap, ShieldCheck, Radar, RotateCcw, Radio, Inbox, Waves } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { useDisasterStore } from '../../store/useDisasterStore'
+import { extractCleanLocation } from '../../services/aiGeocodingService'
 import clsx from 'clsx'
 
 const TYPE_ICONS = {
   EARTHQUAKE: Activity, FLOOD: Droplets, CYCLONE: Wind, WILDFIRE: Flame,
   LANDSLIDE: Mountain, VOLCANIC: MountainSnow, DROUGHT: Sun, EPIDEMIC: Biohazard,
   INDUSTRIAL: Factory, OTHER: Zap,
-}
-
-const CAT_COLOR = {
-  RESCUE:     'bg-red-500',
-  MEDICAL:    'bg-orange-500',
-  INFRA:      'bg-blue-500',
-  MISSING:    'bg-amber-500',
-  FOOD_WATER: 'bg-green-500',
-  WARNING:    'bg-purple-500',
-  UPDATE:     'bg-sky-500',
-  CASUALTY:   'bg-red-800',
-  EVACUATION: 'bg-indigo-500',
 }
 
 const ACTION_PLANS = {
@@ -50,15 +39,31 @@ const ACTION_PLANS = {
   ]
 }
 
-const SOURCE_BADGE = {
-  USGS:          { label: 'USGS',        color: 'text-sky-400',    bg: 'rgba(56,189,248,0.13)',  border: 'rgba(56,189,248,0.3)'   },
-  GDACS:         { label: 'GDACS',       color: 'text-emerald-400',bg: 'rgba(52,211,153,0.13)',  border: 'rgba(52,211,153,0.3)'   },
-  NASA_EONET:    { label: 'NASA',        color: 'text-violet-400', bg: 'rgba(167,139,250,0.13)', border: 'rgba(167,139,250,0.3)'  },
-  RELIEFWEB:     { label: 'ReliefWeb',   color: 'text-amber-400',  bg: 'rgba(232,160,69,0.13)',  border: 'rgba(232,160,69,0.3)'   },
-  OPEN_METEO:    { label: 'Marine',      color: 'text-cyan-400',   bg: 'rgba(34,211,238,0.13)',  border: 'rgba(34,211,238,0.3)'   },
-  GOOGLE_NEWS:   { label: 'Google News', color: 'text-yellow-400', bg: 'rgba(251,191,36,0.13)',  border: 'rgba(251,191,36,0.3)'   },
-  GNEWS:         { label: 'GNews',       color: 'text-orange-400', bg: 'rgba(251,146,60,0.13)',  border: 'rgba(251,146,60,0.3)'   },
-  REDDIT:        { label: 'Social Media',color: 'text-rose-400',   bg: 'rgba(248,113,113,0.13)', border: 'rgba(248,113,113,0.3)'  },
+const SOURCE_BADGES = {
+  USGS:          { label: 'USGS',        color: '#38bdf8', bg: 'rgba(56,189,248,0.2)',   border: 'rgba(56,189,248,0.6)'   },
+  GDACS:         { label: 'GDACS',       color: '#34d399', bg: 'rgba(52,211,153,0.2)',   border: 'rgba(52,211,153,0.6)'   },
+  NASA_EONET:    { label: 'NASA EONET',  color: '#c084fc', bg: 'rgba(192,132,252,0.2)',  border: 'rgba(192,132,252,0.6)'  },
+  RELIEFWEB:     { label: 'ReliefWeb',   color: '#fbbf24', bg: 'rgba(251,191,36,0.2)',   border: 'rgba(251,191,36,0.6)'   },
+  OPEN_METEO:    { label: 'Marine Meteo',color: '#22d3ee', bg: 'rgba(34,211,238,0.2)',   border: 'rgba(34,211,238,0.6)'   },
+  GOOGLE_NEWS:   { label: 'Google News', color: '#f59e0b', bg: 'rgba(245,158,11,0.2)',   border: 'rgba(245,158,11,0.6)'   },
+  GNEWS:         { label: 'GNews API',   color: '#fb923c', bg: 'rgba(251,146,60,0.2)',   border: 'rgba(251,146,60,0.6)'   },
+  REDDIT:        { label: 'Social Media',color: '#f43f5e', bg: 'rgba(244,63,94,0.2)',    border: 'rgba(244,63,94,0.6)'   },
+  SOCIAL_MEDIA:  { label: 'Social Media',color: '#f43f5e', bg: 'rgba(244,63,94,0.2)',    border: 'rgba(244,63,94,0.6)'   },
+  TWITTER:       { label: 'Twitter / X', color: '#38bdf8', bg: 'rgba(56,189,248,0.2)',   border: 'rgba(56,189,248,0.6)'   },
+  NEWS:          { label: 'News Intel',  color: '#fbbf24', bg: 'rgba(251,191,36,0.2)',   border: 'rgba(251,191,36,0.6)'   },
+  RSS:           { label: 'RSS Feed',    color: '#fb923c', bg: 'rgba(251,146,60,0.2)',   border: 'rgba(251,146,60,0.6)'   },
+}
+
+const CATEGORY_STYLES = {
+  RESCUE:     { bg: 'rgba(239,68,68,0.22)',  text: '#fca5a5', border: 'rgba(239,68,68,0.7)' },
+  MEDICAL:    { bg: 'rgba(249,115,22,0.22)', text: '#fdba74', border: 'rgba(249,115,22,0.7)' },
+  INFRA:      { bg: 'rgba(59,130,246,0.22)', text: '#93c5fd', border: 'rgba(59,130,246,0.7)' },
+  MISSING:    { bg: 'rgba(245,158,11,0.22)', text: '#fde047', border: 'rgba(245,158,11,0.7)' },
+  FOOD_WATER: { bg: 'rgba(16,185,129,0.22)', text: '#6ee7b7', border: 'rgba(16,185,129,0.7)' },
+  WARNING:    { bg: 'rgba(168,85,247,0.22)', text: '#d8b4fe', border: 'rgba(168,85,247,0.7)' },
+  UPDATE:     { bg: 'rgba(6,182,212,0.22)',  text: '#67e8f9', border: 'rgba(6,182,212,0.7)' },
+  CASUALTY:   { bg: 'rgba(225,29,72,0.25)',  text: '#fecdd3', border: 'rgba(225,29,72,0.75)' },
+  EVACUATION: { bg: 'rgba(99,102,241,0.22)', text: '#a5b4fc', border: 'rgba(99,102,241,0.7)' },
 }
 
 export default function LiveFeed() {
@@ -95,110 +100,120 @@ export default function LiveFeed() {
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: 'var(--neu-surface)' }}>
       {/* Targeted Mode Indicator / Scanning Banner */}
       {activeTarget && (
-        <div className="mx-2 mt-2 p-2.5 rounded-xl neu-pressed border-none flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
-            </span>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-[12px] font-extrabold uppercase tracking-wider text-rose-500">Target Lock Active</span>
+        <div style={{ margin: '8px 12px', padding: 10, borderRadius: 10, background: 'var(--neu-bg)', border: '1px solid var(--neu-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#f43f5e' }}>Target Lock Active</span>
                 {isScanningTarget && (
-                  <span className="text-[11px] font-bold text-amber-500 animate-pulse bg-amber-500/10 px-1.5 py-0.5 rounded">
+                  <span style={{ fontSize: 10, fontWeight: 700, color: '#f59e0b', background: 'rgba(245,158,11,0.12)', padding: '2px 6px', borderRadius: 4 }} className="animate-pulse">
                     Scanning Feeds...
                   </span>
                 )}
               </div>
-              <p className="text-[14px] font-bold text-[var(--neu-text)] truncate mt-0.5">
+              <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--neu-text)', margin: '2px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {activeTarget}
               </p>
             </div>
           </div>
           <button 
             onClick={handleReturnToGlobal}
-            className="text-[12px] font-bold text-[var(--neu-text-light)] hover:text-rose-500 neu-button px-3 py-1.5 rounded-lg transition shrink-0 flex items-center gap-1.5 border-none"
+            style={{ fontSize: 11, fontWeight: 700, color: 'var(--neu-text-light)', background: 'transparent', border: '1px solid var(--neu-border)', padding: '4px 8px', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
           >
-            <RotateCcw size={12} />
+            <RotateCcw size={11} />
             Reset
           </button>
         </div>
       )}
 
-      {/* Header Info */}
-      <div className="px-4 py-3 flex items-center justify-between" style={{ borderBottom: '1px solid var(--neu-border)' }}>
-        <span className="text-[var(--neu-text)] text-[14px] font-bold">
-          {events.length} {activeTarget ? `events in ${activeTarget}` : 'events'}
+      {/* Header */}
+      <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--neu-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+        <h3 style={{ color: 'var(--neu-accent)', fontWeight: 700, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
+          <Activity size={16} style={{ color: 'var(--neu-accent)' }} />
+          Real-Time Intelligence Feed
+        </h3>
+        <span style={{ fontSize: 10, fontWeight: 700, padding: '3px 10px', borderRadius: 4, background: 'rgba(232,160,69,0.15)', color: 'var(--neu-accent)' }}>
+          {events.length} EVENTS
         </span>
-        <span className="text-[var(--neu-text-light)] text-[12px] font-bold uppercase tracking-wider">sorted by priority</span>
+      </div>
+
+      {/* Sub-header */}
+      <div style={{ padding: '6px 16px', background: 'rgba(20, 21, 18, 0.03)', borderBottom: '1px solid var(--neu-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+        <span style={{ color: 'var(--neu-text-light)', fontSize: 11, fontWeight: 600 }}>
+          {activeTarget ? `Active Target: ${activeTarget}` : 'Global Stream'}
+        </span>
+        <span style={{ color: 'var(--neu-text-light)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          Sorted by Priority
+        </span>
       </div>
 
       {/* Content Area */}
       {loading && events.length === 0 ? (
-        <div className="flex flex-col gap-2 p-3">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 12 }}>
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="neu-flat border-none rounded-xl p-3 animate-pulse">
-              <div className="h-3 bg-[var(--neu-text-light)] opacity-20 rounded w-3/4 mb-2" />
-              <div className="h-2 bg-[var(--neu-text-light)] opacity-20 rounded w-1/2" />
+            <div key={i} style={{ background: 'var(--neu-bg)', border: '1px solid var(--neu-border)', borderRadius: 10, padding: 12 }} className="animate-pulse">
+              <div style={{ height: 12, background: 'var(--neu-text-light)', opacity: 0.2, borderRadius: 4, width: '75%', marginBottom: 8 }} />
+              <div style={{ height: 10, background: 'var(--neu-text-light)', opacity: 0.2, borderRadius: 4, width: '50%' }} />
             </div>
           ))}
         </div>
       ) : events.length === 0 ? (
         activeTarget ? (
-          <div className="flex flex-col items-center justify-center p-6 text-center h-72">
-            <div className="w-14 h-14 rounded-full neu-pressed flex items-center justify-center text-[var(--neu-accent)] mb-4">
-              <ShieldCheck size={28} />
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center', height: 280 }}>
+            <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--neu-bg)', border: '1px solid var(--neu-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--neu-accent)', marginBottom: 12 }}>
+              <ShieldCheck size={24} />
             </div>
-            <span className="text-[12px] font-extrabold uppercase tracking-wider text-[var(--neu-accent)] neu-pressed px-3 py-1 rounded-full mb-2">
+            <span style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--neu-accent)', background: 'rgba(232,160,69,0.12)', padding: '3px 8px', borderRadius: 20, marginBottom: 8 }}>
               Target All-Clear
             </span>
-            <p className="text-[var(--neu-text)] font-bold text-[16px]">No Active Disasters in {activeTarget}</p>
-            <p className="text-[var(--neu-text-light)] text-[14px] mt-2 max-w-[260px] leading-relaxed">
-              Our AI agents, satellite trackers, and live scrapers found no recent disaster or crisis reports in this region.
+            <p style={{ color: 'var(--neu-text)', fontWeight: 700, fontSize: 15, margin: '0 0 6px' }}>No Active Disasters in {activeTarget}</p>
+            <p style={{ color: 'var(--neu-text-light)', fontSize: 13, maxWidth: 260, lineHeight: 1.5, margin: '0 0 16px' }}>
+              Our AI agents, satellite trackers, and live scrapers found no recent disaster reports in this region.
             </p>
             <button
               onClick={handleReturnToGlobal}
-              className="mt-5 flex items-center gap-2 text-[14px] font-bold text-[var(--neu-accent)] neu-button px-5 py-2.5 rounded-xl transition border-none"
+              style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'var(--neu-accent)', background: 'var(--neu-bg)', border: '1px solid var(--neu-border)', padding: '8px 16px', borderRadius: 8, cursor: 'pointer' }}
             >
-              <RotateCcw size={14} />
+              <RotateCcw size={13} />
               Return to Global Feed
             </button>
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center h-64 text-[var(--neu-text-light)] text-[16px] gap-3 font-bold">
-            <span className="text-4xl">📭</span>
-            <p>No events match the current filters</p>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 250, color: 'var(--neu-text-light)', gap: 10 }}>
+            <Inbox size={32} style={{ color: 'var(--neu-text-light)' }} />
+            <p style={{ fontSize: 13, fontWeight: 600, margin: 0 }}>No events match current filters</p>
             <button
               onClick={handleReturnToGlobal}
-              className="mt-3 text-[14px] font-bold text-[var(--neu-accent)] neu-button px-5 py-2.5 rounded-xl border-none"
+              style={{ fontSize: 12, fontWeight: 700, color: 'var(--neu-accent)', background: 'var(--neu-bg)', border: '1px solid var(--neu-border)', padding: '6px 14px', borderRadius: 8, cursor: 'pointer', marginTop: 8 }}
             >
               Reset Filters
             </button>
           </div>
         )
       ) : (
-        <div className="flex-1 overflow-y-auto space-y-3 p-2">
-        {visible.map(ev => (
-          <EventCard
-            key={ev.id}
-            event={ev}
-            isSelected={selectedEvent?.id === ev.id}
-            onClick={() => selectEvent(ev)}
-          />
-        ))}
+        <div style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {visible.map(ev => (
+            <EventCard
+              key={ev.id}
+              event={ev}
+              isSelected={selectedEvent?.id === ev.id}
+              onClick={() => selectEvent(ev)}
+            />
+          ))}
 
-        {visible.length < events.length && (
-          <button
-            onClick={() => setPage(p => p + 1)}
-            className="w-full py-3 text-[14px] font-bold text-[var(--neu-text)] neu-button rounded-xl transition border-none mt-2"
-          >
-            Load more ({events.length - visible.length} remaining)
-          </button>
-        )}
-      </div>
+          {visible.length < events.length && (
+            <button
+              onClick={() => setPage(p => p + 1)}
+              style={{ width: '100%', padding: '10px 0', fontSize: 13, fontWeight: 700, color: 'var(--neu-text)', background: 'var(--neu-bg)', border: '1px solid var(--neu-border)', borderRadius: 8, cursor: 'pointer', marginTop: 6 }}
+            >
+              Load more ({events.length - visible.length} remaining)
+            </button>
+          )}
+        </div>
       )}
     </div>
   )
@@ -206,133 +221,146 @@ export default function LiveFeed() {
 
 function EventCard({ event, isSelected, onClick }) {
   const [expanded, setExpanded] = useState(false)
-  const catColor = CAT_COLOR[event.category] || 'bg-gray-500'
-  const badge    = SOURCE_BADGE[event.source] || { label: event.source, color: 'bg-gray-800 text-gray-300' }
-  const timeAgo  = event.time ? formatDistanceToNow(new Date(event.time), { addSuffix: true }) : ''
+  const timeAgo  = event.time ? formatDistanceToNow(new Date(event.time), { addSuffix: true }) : 'Just now'
   const TypeIcon = TYPE_ICONS[event.type] || Zap
+  const displayLocation = extractCleanLocation(event)
+
+  const priorityScore = event.priority || (event.magnitude ? Math.min(100, Math.round(event.magnitude * 13)) : 65)
 
   return (
     <div
       onClick={onClick}
       style={{
-        background: isSelected ? 'var(--surface-2)' : 'var(--surface)',
-        border: `1px solid ${isSelected ? 'var(--amber)' : 'var(--border)'}`,
+        background: isSelected ? 'rgba(232,160,69,0.15)' : 'var(--neu-bg)',
+        border: `1.5px solid ${isSelected ? 'var(--neu-accent)' : 'var(--neu-border)'}`,
         borderRadius: 10,
         padding: '10px 12px',
         cursor: 'pointer',
-        transition: 'all 0.15s'
+        boxShadow: isSelected ? '0 0 12px rgba(232,160,69,0.25)' : 'none',
+        transition: 'all 0.15s',
       }}
+      className="text-left"
     >
-      {/* Top row */}
-      <div className="flex items-start gap-3">
-        {/* Priority bar */}
-        <div className="flex flex-col items-center gap-1.5 shrink-0 mt-0.5">
-          <span className="text-base leading-none"><TypeIcon size={16} className="text-[var(--neu-text-light)]" /></span>
-          <div className="w-1.5 rounded-full neu-pressed bg-transparent h-10 overflow-hidden">
-            <div
-              className={clsx('w-full rounded-full transition-all', catColor)}
-              style={{ height: `${event.priority || 0}%` }}
-            />
-          </div>
+      {/* Top row: Type / Source / Priority */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          {/* Disaster Type */}
+          <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', padding: '3px 8px', borderRadius: 4, background: 'var(--charcoal)', color: '#ffffff' }}>
+            {event.type || 'DISASTER'}
+          </span>
+
+          {/* Source or Category */}
+          <span style={{ fontSize: 10, fontWeight: 700, padding: '3px 8px', borderRadius: 4, background: 'rgba(20, 21, 18, 0.1)', color: 'var(--charcoal)', whiteSpace: 'nowrap' }}>
+            {event.source || event.category || 'INTEL'}
+          </span>
+
+          {event.tsunami && (
+            <span style={{ fontSize: 10, fontWeight: 800, padding: '3px 8px', borderRadius: 4, background: 'rgba(239,68,68,0.15)', color: '#dc2626', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <Waves size={10} /> TSUNAMI
+            </span>
+          )}
         </div>
 
-        <div className="flex-1 min-w-0">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-            {badge && (
-              <span style={{ fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 5, background: badge.bg, color: badge.color.replace('text-', ''), border: `1px solid ${badge.border}` }}>
-                {badge.label}
-              </span>
-            )}
-            <span className={clsx('text-[12px] px-2 py-0.5 rounded font-bold text-white', catColor)}>
-              {event.category?.replace('_', '/')}
-            </span>
-            {event.tsunami && (
-              <span className="text-[12px] px-2 py-0.5 rounded neu-pressed text-red-500 font-bold animate-pulse">
-                TSUNAMI
-              </span>
-            )}
-          </div>
+        {/* Priority Rating */}
+        <span
+          style={{
+            fontSize: 11,
+            fontWeight: 900,
+            fontFamily: 'monospace',
+            letterSpacing: '0.03em',
+            padding: '3px 8px',
+            borderRadius: 6,
+            background: priorityScore >= 80 ? '#dc2626' : priorityScore >= 60 ? '#d97706' : '#0284c7',
+            color: '#ffffff',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+            whiteSpace: 'nowrap',
+            display: 'inline-block',
+          }}
+        >
+          {priorityScore}/100
+        </span>
+      </div>
 
-          {/* Title */}
-          <p className="text-[var(--neu-text)] text-[14px] font-bold leading-snug line-clamp-2 mt-1.5">{event.title}</p>
+      {/* Title */}
+      <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--neu-text)', lineHeight: 1.5, margin: '0 0 8px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+        {event.title}
+      </p>
 
-          {/* Meta */}
-          <div className="flex items-center gap-3 mt-2 flex-wrap text-[var(--neu-text-light)] font-bold text-[12px]">
-            {(event.lat && event.lon) && (
-              <span className="flex items-center gap-1">
-                <MapPin size={11} className="text-[var(--neu-text-light)] shrink-0" />
-                <span className="truncate max-w-[140px]">{event.country || `${event.lat?.toFixed(1)}, ${event.lon?.toFixed(1)}`}</span>
-              </span>
-            )}
-            <span className="flex items-center gap-1 shrink-0">
-              <Clock size={11} className="text-[var(--neu-text-light)] shrink-0" />
-              {timeAgo}
+      {/* Magnitude / Depth strip if earthquake */}
+      {event.magnitude && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, fontSize: 11 }}>
+          <span style={{ fontWeight: 800, padding: '2px 6px', borderRadius: 4, background: 'rgba(124,58,237,0.12)', color: '#7c3aed' }}>
+            M{event.magnitude}
+          </span>
+          {event.depth_km && (
+            <span style={{ color: 'var(--neu-text-light)', fontWeight: 600 }}>
+              Depth: {event.depth_km} km
             </span>
-            <span className="ml-auto font-extrabold text-[var(--neu-text)] shrink-0">{event.priority}/100</span>
-          </div>
+          )}
         </div>
+      )}
 
-        {/* Expand / link */}
-        <div className="flex flex-col items-center gap-1 shrink-0">
+      {/* Location + Time + Action */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--neu-text-light)', overflow: 'hidden', minWidth: 0, flex: 1 }}>
+          <MapPin size={11} style={{ flexShrink: 0 }} />
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 }}>{displayLocation}</span>
+        </span>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--neu-text-light)', whiteSpace: 'nowrap' }}>
+            <Clock size={11} />
+            {timeAgo}
+          </span>
+
           <button
             onClick={e => { e.stopPropagation(); setExpanded(!expanded) }}
-            className="text-[var(--neu-text-light)] hover:text-[var(--neu-accent)] p-0.5"
+            style={{ padding: 2, color: 'var(--neu-text-light)', background: 'transparent', border: 'none', cursor: 'pointer' }}
+            title={expanded ? 'Collapse' : 'Expand details'}
           >
-            {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+            {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
+
           {event.url && (
             <a
               href={event.url}
               target="_blank"
               rel="noopener noreferrer"
               onClick={e => e.stopPropagation()}
-              className="text-[var(--neu-text-light)] hover:text-[var(--neu-accent)] p-0.5"
+              style={{ padding: 2, color: 'var(--neu-text-light)', background: 'transparent', display: 'flex', alignItems: 'center' }}
+              title="Open Intel Source"
             >
-              <ExternalLink size={11} />
+              <ExternalLink size={13} />
             </a>
           )}
         </div>
       </div>
 
-      {/* Expanded description */}
+      {/* Expanded Description & Response Recommendations */}
       {expanded && (
-        <div className="mt-3 text-[12px] pt-3" style={{ borderTop: '1px solid var(--neu-border)' }}>
+        <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--neu-border)', fontSize: 12 }}>
           {event.description && (
-            <p className="text-[var(--neu-text)] font-bold leading-relaxed line-clamp-4 mb-3">
-              {event.description}
+            <p style={{ color: 'var(--neu-text)', fontWeight: 500, lineHeight: 1.5, margin: '0 0 8px' }}>
+              {event.description
+                .replace(/&lt;/g, '<')
+                .replace(/&gt;/g, '>')
+                .replace(/&quot;/g, '"')
+                .replace(/<[^>]*>?/gm, '')}
             </p>
           )}
-          
-          {/* AI Action Plan */}
+
           {ACTION_PLANS[event.category] && (
-            <div className="neu-pressed rounded-lg p-3">
-              <h4 className="text-[var(--neu-accent)] font-extrabold mb-1.5 flex items-center gap-1">
-                <span>🤖</span> AI Action Plan
-              </h4>
-              <ul className="text-[var(--neu-text)] font-bold list-disc list-inside space-y-1">
-                {ACTION_PLANS[event.category].map((action, i) => (
-                  <li key={i}>{action}</li>
+            <div style={{ background: 'var(--neu-surface)', border: '1px solid var(--neu-border)', borderRadius: 8, padding: 10, marginTop: 8 }}>
+              <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--neu-accent)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Radio size={12} className="animate-pulse" />
+                Response Protocol
+              </div>
+              <ul style={{ margin: 0, paddingLeft: 16, color: 'var(--neu-text)', fontSize: 11, lineHeight: 1.5 }}>
+                {ACTION_PLANS[event.category].map((act, i) => (
+                  <li key={i}>{act}</li>
                 ))}
               </ul>
             </div>
-          )}
-        </div>
-      )}
-
-      {/* Magnitude badge for earthquakes */}
-      {event.magnitude && (
-        <div className="mt-2 flex items-center gap-2">
-          <span className="text-[12px] text-gray-500 font-medium">Magnitude</span>
-          <span className={clsx(
-            'text-[12px] font-bold px-2 py-0.5 rounded border',
-            event.magnitude >= 7 ? 'bg-red-500/20 border-red-500/50 text-red-400' :
-            event.magnitude >= 5 ? 'bg-orange-500/20 border-orange-500/50 text-orange-400' :
-            'bg-yellow-500/20 border-yellow-500/50 text-yellow-400'
-          )}>
-            M{event.magnitude}
-          </span>
-          {event.depth_km && (
-            <span className="text-[12px] text-gray-500 font-medium">depth {event.depth_km} km</span>
           )}
         </div>
       )}

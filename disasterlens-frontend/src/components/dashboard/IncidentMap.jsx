@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react'
-import { MapContainer, TileLayer, CircleMarker, useMap, LayersControl, Polyline, Tooltip, Popup } from 'react-leaflet'
+import { useEffect } from 'react'
+import { MapContainer, TileLayer, CircleMarker, useMap, Polyline, Tooltip } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useDisasterStore } from '../../store/useDisasterStore'
-import { formatDistanceToNow, subHours, isBefore, isAfter } from 'date-fns'
+import { subHours, isBefore } from 'date-fns'
 import { useMemo, useState } from 'react'
 import { SERVICE_COLORS } from '../../services/emergencyServicesService'
 
@@ -122,10 +122,10 @@ export default function IncidentMap({ fullscreen = false }) {
   }, [selectedEvent, nearbyServices])
 
   return (
-    <div className={`relative flex flex-col ${fullscreen ? 'h-full' : 'h-full'}`}>
+    <div className="relative w-full h-full" style={{ background: '#0F172A' }}>
       {/* Loading overlay */}
       {loading && mapEvents.length === 0 && (
-        <div className="absolute inset-0 z-20 bg-[#0F172A]/80 flex items-center justify-center rounded-xl">
+        <div className="absolute inset-0 z-20 bg-[#0F172A]/80 flex items-center justify-center">
           <div className="flex flex-col items-center gap-2">
             <div className="w-8 h-8 border-2 border-[#E63946] border-t-transparent rounded-full animate-spin" />
             <p className="text-white/60 text-xs">Loading live data…</p>
@@ -133,88 +133,70 @@ export default function IncidentMap({ fullscreen = false }) {
         </div>
       )}
 
-      {/* Map legend — bottom-left, away from popups */}
-      <div className="absolute bottom-8 left-3 z-[500] bg-[#0F172A]/95 backdrop-blur-md border border-white/20 shadow-xl rounded-lg p-2.5 text-[10px] space-y-1.5">
-        <div className="font-bold text-white/80 mb-1 text-[9px] uppercase tracking-wider">Legend</div>
+      {/* Map legend — bottom-left, above replay scrubber */}
+      <div className="absolute bottom-20 left-3 z-[500] bg-[#0F172A]/90 backdrop-blur-md border border-white/10 shadow-xl rounded-lg p-2.5 text-[10px] space-y-1.5">
+        <div className="font-bold text-white/70 mb-1 text-[9px] uppercase tracking-wider">Legend</div>
         {Object.entries(TYPE_COLORS).slice(0, 6).map(([type, color]) => (
           <div key={type} className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full border border-white/20" style={{ backgroundColor: color }} />
-            <span className="text-white/80">{type}</span>
+            <span className="text-white/70">{type}</span>
           </div>
         ))}
         {emergencyServicesList.length > 0 && (
           <div className="border-t border-white/10 pt-1.5 space-y-1">
-            <div className="font-bold text-white/80 text-[9px] uppercase tracking-wider">Emergency Services</div>
+            <div className="font-bold text-white/70 text-[9px] uppercase tracking-wider">Emergency</div>
             <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-red-500" /><span>Hospital</span></div>
             <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-blue-500" /><span>Police</span></div>
-            <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-orange-500" /><span>Fire / Rescue</span></div>
+            <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-orange-500" /><span>Rescue</span></div>
             <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /><span>Shelter</span></div>
           </div>
         )}
-        <div className="border-t border-white/10 pt-1 text-white/50">
-          {mapEvents.length} plotted
-        </div>
+        <div className="border-t border-white/10 pt-1 text-white/40">{mapEvents.length} plotted</div>
       </div>
 
-      {/* Event count badge — top left */}
-      <div className="absolute top-3 left-14 z-[500] bg-[#E63946] shadow-lg text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+      {/* Live event count badge — bottom-right, above replay */}
+      <div className="absolute bottom-20 right-3 z-[500] bg-[#E63946] shadow-lg text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5">
         <div className={`w-2 h-2 rounded-full ${replayHoursAgo === 0 ? 'bg-white animate-pulse' : 'bg-gray-400'}`} />
-        {mapEvents.length} {replayHoursAgo === 0 ? 'Live Events' : `Events (-${replayHoursAgo}h)`}
+        {mapEvents.length} {replayHoursAgo === 0 ? 'LIVE' : `Events (-${replayHoursAgo}h)`}
       </div>
 
-      {/* Disaster Replay Scrubber — bottom center */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 w-80 max-w-[90vw] z-[500] bg-[#0F172A]/90 backdrop-blur-md border border-white/20 shadow-xl rounded-xl p-3 flex flex-col gap-1">
-        <div className="flex justify-between items-center text-[10px] text-white/70 uppercase tracking-wider font-bold">
+      {/* Disaster Replay Scrubber — bottom center, above footer visualizer */}
+      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-72 max-w-[80vw] z-[500] bg-[#0F172A]/90 backdrop-blur-md border border-white/10 shadow-xl rounded-xl px-3 py-2 flex flex-col gap-1">
+        <div className="flex justify-between items-center text-[9px] text-white/60 uppercase tracking-wider font-bold">
           <span>Historical Replay</span>
           <span className={replayHoursAgo === 0 ? 'text-[#E63946] animate-pulse' : 'text-amber-400'}>
-            {replayHoursAgo === 0 ? 'LIVE' : `-${replayHoursAgo} HOURS AGO`}
+            {replayHoursAgo === 0 ? 'LIVE' : `-${replayHoursAgo}h`}
           </span>
         </div>
-        <input 
-          type="range" 
-          min="0" max="48" step="1" 
+        <input
+          type="range"
+          min="0" max="48" step="1"
           value={replayHoursAgo}
           onChange={(e) => setReplayHoursAgo(parseInt(e.target.value))}
           className="w-full h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-[#E63946]"
-          style={{ direction: 'rtl' }} // Live (0) is on the right, history is on the left
+          style={{ direction: 'rtl' }}
         />
-        <div className="flex justify-between text-[9px] text-white/40">
-          <span>-48h</span>
-          <span>-24h</span>
-          <span>Now</span>
-        </div>
       </div>
 
+      {/* Full-screen map — no rounded corners, fills entire parent */}
       <MapContainer
         center={[20.5937, 78.9629]}
-        zoom={4}
-        className="flex-1 rounded-xl"
-        style={{ height: '100%', minHeight: '400px', background: '#0F172A' }}
-        zoomControl={true}
+        zoom={3}
+        style={{ width: '100%', height: '100%', background: '#0F172A' }}
+        zoomControl={false}
+        attributionControl={false}
       >
         <MapZoomController />
-        <LayersControl position="bottomright">
-          <LayersControl.BaseLayer checked name="Dark">
-            <TileLayer
-              url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-              attribution='&copy; <a href="https://carto.com">CARTO</a>'
-            />
-          </LayersControl.BaseLayer>
-          <LayersControl.BaseLayer name="Standard">
-            <TileLayer
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              attribution='&copy; OpenStreetMap contributors'
-            />
-          </LayersControl.BaseLayer>
-          <LayersControl.BaseLayer name="Satellite">
-            <TileLayer
-              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-              attribution='&copy; Esri'
-            />
-          </LayersControl.BaseLayer>
-        </LayersControl>
-
         <MapBoundsController events={mapEvents} />
+
+        {/* Dark tactical default tile layer — matches dashboard theme */}
+        <TileLayer
+          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          attribution='&copy; <a href="https://carto.com">CARTO</a>'
+          maxZoom={20}
+          keepBuffer={4}
+          updateWhenIdle={false}
+        />
 
         {/* Disaster Incident Markers */}
         {mapEvents.map(event => (
@@ -226,7 +208,7 @@ export default function IncidentMap({ fullscreen = false }) {
               color: getMarkerColor(event),
               fillColor: getMarkerColor(event),
               fillOpacity: event.priority >= 80 ? 0.85 : 0.6,
-              weight: selectedEvent?.id === event.id ? 3 : 1,
+              weight: selectedEvent?.id === event.id ? 3 : 1.5,
               opacity: 1,
             }}
             eventHandlers={{ click: () => selectEvent(event) }}
@@ -244,16 +226,8 @@ export default function IncidentMap({ fullscreen = false }) {
         {selectedEvent?.lat != null && selectedEvent?.lon != null && emergencyServicesList.map(svc => (
           <Polyline
             key={`route-${svc.id}`}
-            positions={[
-              [svc.lat, svc.lon],
-              [selectedEvent.lat, selectedEvent.lon]
-            ]}
-            pathOptions={{
-              color: svc.color,
-              weight: 2,
-              dashArray: '6, 8',
-              opacity: 0.65
-            }}
+            positions={[[svc.lat, svc.lon], [selectedEvent.lat, selectedEvent.lon]]}
+            pathOptions={{ color: svc.color, weight: 2, dashArray: '6, 8', opacity: 0.65 }}
           />
         ))}
 
@@ -263,19 +237,13 @@ export default function IncidentMap({ fullscreen = false }) {
             key={`svc-${svc.id}`}
             center={[svc.lat, svc.lon]}
             radius={7}
-            pathOptions={{
-              color: '#ffffff',
-              fillColor: svc.color,
-              fillOpacity: 0.9,
-              weight: 2,
-              opacity: 1,
-            }}
+            pathOptions={{ color: '#ffffff', fillColor: svc.color, fillOpacity: 0.9, weight: 2, opacity: 1 }}
           >
-            <Tooltip direction="top" offset={[0, -5]} opacity={0.95}>
-              <div className="text-xs font-semibold p-1">
-                <div className="font-bold">{svc.name}</div>
-                <div className="text-[10px] text-gray-600 font-bold uppercase">{svc.kind} • {svc.distanceKm?.toFixed(1)} km away</div>
-                {svc.phone && <div className="text-[10px] text-emerald-600 font-semibold">📞 {svc.phone}</div>}
+            <Tooltip direction="top" offset={[0, -5]} opacity={1}>
+              <div className="text-xs p-1.5 min-w-[140px]">
+                <div className="font-extrabold text-slate-900 text-[12px] leading-tight">{svc.name}</div>
+                <div className="text-[10px] text-cyan-700 font-extrabold uppercase mt-1 tracking-wider">{svc.kind} • {svc.distanceKm?.toFixed(1)} km</div>
+                {svc.phone && <div className="text-[10px] text-emerald-700 font-extrabold font-mono mt-0.5">TEL: {svc.phone}</div>}
               </div>
             </Tooltip>
           </CircleMarker>
@@ -284,3 +252,4 @@ export default function IncidentMap({ fullscreen = false }) {
     </div>
   )
 }
+

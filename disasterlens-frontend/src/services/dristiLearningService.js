@@ -36,11 +36,21 @@ class JessicaLearningService {
     })
 
     this.phoneticAliases = this._load(STORAGE_KEYS.PHONETIC_ALIASES, {
+      'ai chart': 'ai chat',
+      'open ai chart': 'open ai chat',
+      'ai cat': 'ai chat',
+      'open ai cat': 'open ai chat',
+      'ai card': 'ai chat',
+      'open ai card': 'open ai chat',
+      'open chart': 'open chat',
+      'close chart': 'close chat',
+      'close ai chart': 'close ai chat',
       'aids forecast': 'ai forecast',
+      'aids chart': 'ai chat',
+      'open aids chart': 'open ai chat',
       'aids': 'ai',
       'open aids': 'open ai',
       'open aids forecast': 'open ai forecast',
-      'sargaan': 'sargasan',
       'sargaan': 'sargasan',
       'gandhanagar': 'gandhinagar',
       'amada': 'ahmedabad',

@@ -6,8 +6,23 @@ import Globe from 'react-globe.gl'
 import { useDisasterStore } from '../../store/useDisasterStore'
 import { resolveCoordinates } from '../../utils/nlpClassifier'
 import { SERVICE_COLORS } from '../../services/emergencyServicesService'
-import { ArrowLeft, Loader2, Hospital, ShieldAlert, Flame, Home, Map } from 'lucide-react'
 import { filterEvents } from '../../services/aggregatorService'
+import { ArrowLeft, Loader2, Hospital, ShieldAlert, Flame, Home, Map, Building2, X, Compass, Crosshair } from 'lucide-react'
+
+// Cached ThreeJS Materials for fast zero-leak rendering
+const materialCache = new window.Map()
+function getCachedMaterial(color) {
+  if (!materialCache.has(color)) {
+    materialCache.set(color, new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    }))
+  }
+  return materialCache.get(color)
+}
 
 const TYPE_COLORS = {
   EARTHQUAKE: '#7C3AED',
@@ -70,7 +85,8 @@ export default function IncidentGlobe() {
   const { 
     getMapEvents, selectedEvent, selectEvent,
     targetCoords, globeFocusMode, nearbyServices, clearSelectedEvent,
-    isSatelliteMode, setSatelliteMode, sidebarOpen, filters, activeTarget,
+    isSatelliteMode, setSatelliteMode, mapStyleMode, openTacticalRecon,
+    sidebarOpen, filters, activeTarget,
     globeZoomTrigger
   } = useDisasterStore()
 
@@ -314,7 +330,11 @@ export default function IncidentGlobe() {
         globeImageUrl="//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"
         bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"
         backgroundImageUrl="//unpkg.com/three-globe/example/img/night-sky.png"
-        globeTileEngineUrl={isSatelliteMode ? (x, y, l) => `https://mt1.google.com/vt/lyrs=s&x=${x}&y=${y}&z=${l}` : null}
+        globeTileEngineUrl={
+          isSatelliteMode
+            ? (x, y, l) => `https://mt1.google.com/vt/lyrs=s&x=${x}&y=${y}&z=${l}`
+            : null
+        }
 
         htmlElementsData={stablePointsData}
         htmlLat="lat"
@@ -387,7 +407,7 @@ export default function IncidentGlobe() {
                     ${d.event?.type || 'INCIDENT'} • ${d.event?.category || 'ALERT'}
                   </div>
                   <div style="margin-top: 2px; max-width: 220px; overflow: hidden; text-overflow: ellipsis;">${d.label || 'Disaster Report'}</div>
-                  ${d.event?.city || d.event?.locationName || d.event?.country ? `<div style="font-size: 9px; color: #94a3b8; margin-top: 2px;">📍 ${[d.event.city, d.event.state, d.event.country].filter(Boolean).join(', ')}</div>` : ''}
+                  ${d.event?.city || d.event?.locationName || d.event?.country ? `<div style="font-size: 9px; color: #94a3b8; margin-top: 2px; display: flex; align-items: center; gap: 3px;"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> ${[d.event.city, d.event.state, d.event.country].filter(Boolean).join(', ')}</div>` : ''}
                 </div>
               </div>
             `;
@@ -471,20 +491,14 @@ export default function IncidentGlobe() {
         customLayerData={stablePointsData.filter(d => d.kind === 'disaster')}
         customLayerAltitude={0.006}
         customThreeObject={d => {
-          const material = new THREE.MeshBasicMaterial({
-            color: d.color,
-            transparent: true,
-            opacity: 0.55,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending
-          });
-          const mesh = new THREE.Mesh(heatmapGeometry, material);
-          const scale = d.size * (d.isSelected ? 5 : 3.5) * 8;
-          mesh.scale.set(scale, scale, scale);
-          return mesh;
+          const material = getCachedMaterial(d.color || '#ef4444')
+          const mesh = new THREE.Mesh(heatmapGeometry, material)
+          const scale = d.size * (d.isSelected ? 5 : 3.5) * 8
+          mesh.scale.set(scale, scale, scale)
+          return mesh
         }}
         customThreeObjectUpdate={(obj, d) => {
-          obj.lookAt(new THREE.Vector3(0, 0, 0));
+          obj.lookAt(new THREE.Vector3(0, 0, 0))
         }}
 
         ringsData={ringsData}
@@ -539,6 +553,53 @@ export default function IncidentGlobe() {
           </div>
         `}
       />
+
+      {/* High-End Tactical Telemetry HUD Command Banner */}
+      {selectedEvent && (
+        <div className="absolute top-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3.5 bg-slate-950/95 backdrop-blur-2xl border border-cyan-500/50 shadow-[0_12px_40px_rgba(0,0,0,0.85),0_0_25px_rgba(6,182,212,0.3)] rounded-xl px-4 py-2.5 pointer-events-auto transition-all animate-fadeIn max-w-[92vw] sm:max-w-2xl">
+          {/* Static Tactical Icon */}
+          <div className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-cyan-950/80 border border-cyan-400/80 shadow-[0_0_12px_rgba(6,182,212,0.4)] shrink-0">
+            <Crosshair size={16} className="text-cyan-400" />
+          </div>
+
+          <div className="flex flex-col min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] font-mono font-black text-cyan-400 uppercase tracking-widest leading-none">
+                TARGET TELEMETRY LOCKED
+              </span>
+              <span className="text-[9px] px-1.5 py-0.5 rounded font-mono font-black bg-rose-900 text-white border border-rose-500">
+                PRIORITY {selectedEvent.priority || '65'}/100
+              </span>
+              {selectedEvent.type && (
+                <span className="text-[9px] px-1.5 py-0.5 rounded font-mono font-bold bg-cyan-900 text-cyan-200 border border-cyan-500 uppercase">
+                  {selectedEvent.type}
+                </span>
+              )}
+            </div>
+            <span className="text-xs font-extrabold text-white truncate font-sans mt-0.5" title={selectedEvent.title}>
+              {selectedEvent.title}
+            </span>
+          </div>
+
+          {/* Glowing 3D Recon Action Button */}
+          <button
+            onClick={() => openTacticalRecon(selectedEvent)}
+            className="shrink-0 px-3.5 py-2 bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-xs rounded-lg shadow-[0_0_20px_rgba(6,182,212,0.6)] flex items-center gap-2 transition-all transform hover:scale-[1.03] active:scale-95 cursor-pointer border border-cyan-200"
+          >
+            <Building2 size={15} className="text-slate-950" />
+            <span className="tracking-wide">3D Street Recon →</span>
+          </button>
+
+          {/* Dismiss Lock */}
+          <button
+            onClick={() => clearSelectedEvent()}
+            className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            title="Dismiss Lock"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
     </div>
   )
 }
