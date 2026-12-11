@@ -2,10 +2,12 @@ import { X, SlidersHorizontal, Target, ChevronDown, ChevronUp } from 'lucide-rea
 import { useDisasterStore } from '../../store/useDisasterStore'
 import { useState, useEffect, useRef } from 'react'
 import toast from 'react-hot-toast'
+import { isDemo } from '../../config/demoMode'
+import { findDemoLocations } from '../../services/demoScenarios'
 
 const TYPES = ['EARTHQUAKE','FLOOD','CYCLONE','WILDFIRE','LANDSLIDE','VOLCANIC','DROUGHT','EPIDEMIC','INDUSTRIAL','OTHER']
 const CATEGORIES = ['RESCUE','MEDICAL','INFRA','MISSING','FOOD_WATER','WARNING','CASUALTY','EVACUATION','UPDATE']
-const SOURCES = ['USGS','GDACS','NASA_EONET','RELIEFWEB']
+const SOURCES = isDemo ? ['DEMO'] : ['USGS','GDACS','NASA_EONET','RELIEFWEB']
 const TIME_OPTIONS = [
   { label: 'All time',      value: null },
   { label: 'Last 1 hour',   value: new Date(Date.now() - 3600000).toISOString() },
@@ -126,6 +128,7 @@ export default function FilterPanel({ onClose }) {
   }, []);
 
   useEffect(() => {
+    if (isDemo) return
     fetch('http://127.0.0.1:3005/api/target-location')
       .then(async r => { if (!r.ok) return null; try { return await r.json(); } catch { return null; } })
       .then(d => {
@@ -140,6 +143,7 @@ export default function FilterPanel({ onClose }) {
     try {
       resetFilters(); setActiveTarget(''); setSuggestions([]); setShowSuggestions(false)
       setTargetCoords({ resetGlobal: true })
+      if (isDemo) return
       await fetch('http://127.0.0.1:3005/api/target-location', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ targetLocation: '' })
@@ -154,7 +158,13 @@ export default function FilterPanel({ onClose }) {
     if (!rawTarget.trim()) return handleResetAll()
     const cleanTarget = rawTarget.replace(/\s*\(Country\)\s*/i, '').trim()
     setFilter('searchText', cleanTarget); setActiveTarget(cleanTarget)
-    setShowSuggestions(false); setIsScanningTarget(true)
+    setShowSuggestions(false)
+    if (isDemo) {
+      const location = coords || findDemoLocations(cleanTarget)[0]
+      setTargetCoords(location ? { lat: location.lat, lon: location.lon } : null)
+      return
+    }
+    setIsScanningTarget(true)
     useDisasterStore.setState({ loading: true })
     if (coords?.lat != null) setTargetCoords(coords)
     try {
@@ -178,6 +188,11 @@ export default function FilterPanel({ onClose }) {
 
   const handleSearchChange = async (e) => {
     const val = e.target.value; setFilter('searchText', val)
+    if (isDemo) {
+      setSuggestions(val.trim().length >= 2 ? findDemoLocations(val) : [])
+      setShowSuggestions(val.trim().length >= 2)
+      return
+    }
     if (val.length >= 2) {
       try {
         const res = await fetch(`http://127.0.0.1:3005/api/search-locations?q=${encodeURIComponent(val)}`)

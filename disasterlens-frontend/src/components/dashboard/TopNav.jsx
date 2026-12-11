@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { isDemo } from '../../config/demoMode'
 import { useNavigate } from 'react-router-dom'
 import { Globe, Clock, Sparkles, Brain } from 'lucide-react'
 import { useDisasterStore } from '../../store/useDisasterStore'
@@ -26,21 +27,21 @@ export default function TopNav() {
   }, [])
 
   return (
-    <header className="absolute top-4 left-4 right-4 flex items-center justify-between z-50 pointer-events-none">
-      <div className="flex-1 pointer-events-auto flex items-center gap-3">
+    <header className="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 z-50 pointer-events-none">
+      <div className="pointer-events-auto flex flex-wrap items-center gap-2 sm:gap-3">
         {/* AI Early Warning & Risk Prediction Launcher */}
         <button
           onClick={() => {
             const store = useDisasterStore.getState();
             store.setPredictiveModalOpen(true);
-            if (!store.predictionData) {
+            if (isDemo || !store.predictionData) {
               store.fetchPrediction(store.activeTarget || 'Gandhinagar');
             }
           }}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer bg-slate-900 text-cyan-400 border-2 border-cyan-500 shadow-[4px_4px_0px_rgba(6,182,212,1)] hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_rgba(6,182,212,1)] active:translate-y-1 active:translate-x-1 active:shadow-none"
         >
           <Sparkles size={14} className="text-cyan-400 animate-pulse" />
-          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.04em' }}>AI RISK FORECAST</span>
+          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.04em' }}>{isDemo ? 'DEMO FORECAST' : 'AI RISK FORECAST'}</span>
         </button>
 
         {/* AI Mind Button */}
@@ -60,6 +61,11 @@ export default function TopNav() {
           <Brain size={14} />
           <span style={{ fontSize: 11, fontWeight: 800 }}>AI MIND</span>
         </button>
+        {isDemo && (
+          <button onClick={() => navigate('/training')} className="btn" type="button">
+            Training Replay
+          </button>
+        )}
       </div>
 
       {/* Right Side: Time & Live 3D Status */}
@@ -88,7 +94,7 @@ export default function TopNav() {
           style={{ background: 'var(--bg)', border: '1px solid var(--border-2)', color: 'var(--amber)' }}
         >
           <Globe size={12} className="text-amber-400 animate-spin" style={{ animationDuration: '18s' }} />
-          <span>3D GLOBAL LIVE</span>
+          <span>{isDemo ? 'DEMO / SIMULATED INCIDENTS' : '3D GLOBAL LIVE'}</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse ml-0.5" />
         </div>
       </div>

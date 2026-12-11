@@ -1,3 +1,4 @@
+import { isDemo } from '../../config/demoMode'
 import React, { useState, useEffect } from 'react';
 import { useDisasterStore } from '../../store/useDisasterStore';
 import { 
@@ -28,7 +29,7 @@ export default function DisasterPredictionModal() {
   const [activeTab, setActiveTab] = useState('immediate'); // 'immediate' | 'news' | '7day'
 
   useEffect(() => {
-    if (predictiveModalOpen && !predictionData && !isPredicting) {
+    if (predictiveModalOpen && !predictionData && !isPredicting && !predictionError) {
       const target = (activeTarget && !/^(?:manag|system|module|forecast|ai|disaster)/i.test(activeTarget)) 
         ? activeTarget 
         : 'Gandhinagar';
@@ -94,11 +95,11 @@ export default function DisasterPredictionModal() {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-bold tracking-wide text-white font-mono uppercase">
-                  AI Early Warning & Risk Prediction
+                  {isDemo ? 'Exercise Forecast' : 'AI Early Warning & Risk Prediction'}
                 </h2>
                 <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500 border-2 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                  LIVE TELEMETRY
+                  {isDemo ? 'EXERCISE DATA' : 'LIVE TELEMETRY'}
                 </span>
               </div>
               <p className="text-xs text-slate-400">
@@ -288,7 +289,7 @@ export default function DisasterPredictionModal() {
                       <span>Pivot 3D Globe to Target</span>
                     </button>
                     <span className="text-[11px] text-slate-500 font-mono">
-                      Live Telemetry: {telemetry.observationTime ? `Ground Sync ${telemetry.observationTime}` : new Date(p.generatedAt).toLocaleTimeString()}
+                      {isDemo ? 'Exercise timestamp' : 'Live Telemetry'}: {telemetry.observationTime ? `Ground Sync ${telemetry.observationTime}` : new Date(p.generatedAt).toLocaleTimeString()}
                     </span>
                   </div>
                 </div>
@@ -346,10 +347,10 @@ export default function DisasterPredictionModal() {
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-bold uppercase tracking-widest text-slate-400 font-mono flex items-center gap-1.5">
                     <Activity className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Real-Time Atmospheric & Sensor Telemetry</span>
+                    <span>{isDemo ? 'Sample atmospheric and sensor readings' : 'Real-Time Atmospheric & Sensor Telemetry'}</span>
                   </h4>
                   <span className="text-[11px] text-cyan-400/80 font-mono">
-                    {telemetry.radar ? 'Live Ground Stations & Doppler Radar Feed' : 'Live Multi-Source Meteorological Feed'}
+                    {isDemo ? 'Simulated readings' : telemetry.radar ? 'Live Ground Stations & Doppler Radar Feed' : 'Live Multi-Source Meteorological Feed'}
                   </span>
                 </div>
 
@@ -455,7 +456,7 @@ export default function DisasterPredictionModal() {
                       }`}
                     >
                       <Globe2 className="w-3.5 h-3.5" />
-                      <span>Live Web Signals ({liveNews.length})</span>
+                      <span>{isDemo ? 'Exercise Bulletins' : 'Live Web Signals'} ({liveNews.length})</span>
                     </button>
 
                     <button
@@ -473,7 +474,7 @@ export default function DisasterPredictionModal() {
                   </div>
 
                   <span className="text-[11px] text-slate-500 font-mono">
-                    {activeTab === 'immediate' ? 'Next 1h to 48h Immediate Progression' : activeTab === 'news' ? 'Real-time Scraped News Feeds' : '7-Day Synoptic Projection'}
+                    {activeTab === 'immediate' ? 'Next 1h to 48h Immediate Progression' : activeTab === 'news' ? (isDemo ? 'Simulated scenario updates' : 'Real-time Scraped News Feeds') : '7-Day Synoptic Projection'}
                   </span>
                 </div>
 

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { isDemo } from '../../config/demoMode'
 import { useDisasterStore } from '../../store/useDisasterStore'
 import TopNav from './TopNav'
 import LiveFeed from './LiveFeed'
@@ -27,7 +28,9 @@ export default function Dashboard() {
 
   useEffect(() => {
     fetchLiveData()
+    if (isDemo) return
     startAutoRefresh()
+    return () => useDisasterStore.getState().stopAutoRefresh()
   }, [])
 
   return (
@@ -52,7 +55,7 @@ export default function Dashboard() {
             'absolute top-20 bottom-4 left-0 z-40 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] flex',
             sidebarOpen ? 'translate-x-0' : (anyOpen ? '-translate-x-[360px]' : '-translate-x-[320px]')
           )}>
-            <NeuPanel className="w-[320px] h-full flex flex-col pointer-events-auto">
+            <NeuPanel className="w-[min(320px,calc(100vw-32px))] h-full flex flex-col pointer-events-auto">
               <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
                 <FilterPanel onClose={toggleSidebar} />
               </div>
@@ -83,7 +86,7 @@ export default function Dashboard() {
                   : '-translate-x-[400px] xl:-translate-x-[460px]'
             }`}
           >
-            <div className="w-[400px] xl:w-[460px] h-full flex flex-col pointer-events-auto">
+            <div className="w-[min(400px,calc(100vw-32px))] xl:w-[460px] h-full flex flex-col pointer-events-auto">
               <NeuPanel className="flex-1 flex flex-col min-h-0">
                 <GlobalAIAnalyzer />
               </NeuPanel>
@@ -98,7 +101,7 @@ export default function Dashboard() {
                 aria-label="Toggle AI Intelligence"
               >
                 <span className="font-bold text-[14px] tracking-widest uppercase [writing-mode:vertical-rl] rotate-180 transition-colors"
-                  style={{ color: 'var(--violet)' }}>Global AI</span>
+                  style={{ color: 'var(--violet)' }}>{isDemo ? 'Analysis' : 'Global AI'}</span>
               </button>
             </div>
           </div>
@@ -113,7 +116,7 @@ export default function Dashboard() {
                   : '-translate-x-[400px] xl:-translate-x-[460px]'
             }`}
           >
-            <div className="w-[400px] xl:w-[460px] h-full flex flex-col pointer-events-auto">
+            <div className="w-[min(400px,calc(100vw-32px))] xl:w-[460px] h-full flex flex-col pointer-events-auto">
               <NeuPanel className="flex-1 flex flex-col min-h-0">
                 <LiveFeed />
               </NeuPanel>
@@ -128,7 +131,7 @@ export default function Dashboard() {
                 aria-label="Toggle Live Feed"
               >
                 <span className="font-bold text-[14px] tracking-widest uppercase [writing-mode:vertical-rl] rotate-180 transition-colors"
-                  style={{ color: 'var(--rose)' }}>Live Feed</span>
+                  style={{ color: 'var(--rose)' }}>{isDemo ? 'Demo Feed' : 'Live Feed'}</span>
               </button>
             </div>
           </div>
@@ -142,7 +145,7 @@ export default function Dashboard() {
                   : '-translate-x-[400px] xl:-translate-x-[460px]'
             }`}
           >
-            <div className="w-[400px] xl:w-[460px] h-full flex flex-col pointer-events-auto">
+            <div className="w-[min(400px,calc(100vw-32px))] xl:w-[460px] h-full flex flex-col pointer-events-auto">
               <NeuPanel className="flex-1 flex flex-col min-h-0">
                 <DisasterChat />
               </NeuPanel>
@@ -157,12 +160,21 @@ export default function Dashboard() {
                 aria-label="Toggle AI Chat"
               >
                 <span className="font-bold text-[14px] tracking-widest uppercase [writing-mode:vertical-rl] rotate-180 transition-colors"
-                  style={{ color: 'var(--violet)' }}>AI Chat</span>
+                  style={{ color: 'var(--violet)' }}>{isDemo ? 'Demo Chat' : 'AI Chat'}</span>
               </button>
             </div>
           </div>
         </div>
       </div>
+
+      {isDemo && (
+        <nav aria-label="Demo panels" className="fixed z-40 bottom-32 left-2 flex flex-wrap gap-1 md:hidden">
+          <button type="button" className="btn" onClick={toggleSidebar}>Filters</button>
+          <button type="button" className="btn" onClick={toggleFeedSidebar}>Feed</button>
+          <button type="button" className="btn" onClick={toggleRightSidebar}>Analysis</button>
+          <button type="button" className="btn" onClick={toggleChatSidebar}>Chat</button>
+        </nav>
+      )}
 
       {/* Event detail slide-in drawer */}
       <div className="pointer-events-auto relative z-50">
@@ -170,7 +182,7 @@ export default function Dashboard() {
       </div>
 
       {/* Dristi Voice AI — invisible background agent */}
-      <DristiAgent />
+      {!isDemo && <DristiAgent />}
       
       {/* Footer Jarvis Visualizer */}
       <JarvisVoiceVisualizer />

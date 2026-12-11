@@ -1,4 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import { isDemo } from '../../config/demoMode';
+import { useDisasterStore } from '../../store/useDisasterStore';
+import { demoEvents, speakDemoBriefing } from '../../services/demoScenarios';
 import Strands from '../ui/Strands';
 import { useDristiStore, VOICE_STATES } from '../../store/useDristiStore';
 import { getDristiEngine } from '../../services/dristiVoiceService';
@@ -14,6 +18,11 @@ export default function JarvisVoiceVisualizer() {
 
   const handleToggle = (e) => {
     e.stopPropagation();
+    if (isDemo) {
+      const selected = useDisasterStore.getState().selectedEvent;
+      if (!speakDemoBriefing(selected || demoEvents[0])) toast('Speech playback is unavailable in this browser.');
+      return;
+    }
     const engine = getDristiEngine();
     if (!isEnabled) {
       setEnabled(true);
@@ -136,6 +145,13 @@ export default function JarvisVoiceVisualizer() {
   }
 
   const getStatusContent = () => {
+    if (isDemo) {
+      return {
+        icon: <Volume2 size={11} />,
+        text: 'Play sample voice briefing',
+        colorClass: 'border-cyan-600 bg-slate-950 text-cyan-200'
+      };
+    }
     if (!isEnabled) {
       return {
         icon: <MicOff size={11} className="text-slate-400" />,
@@ -191,7 +207,7 @@ export default function JarvisVoiceVisualizer() {
       <div 
         className="w-[380px] sm:w-[460px] h-[110px] sm:h-[120px] relative pointer-events-auto cursor-pointer"
         onClick={handleToggle}
-        title={isEnabled ? "Click to speak with Jessica" : "Click to enable Jessica"}
+        title={status.text}
       >
         <Strands
           {...config}

@@ -4,6 +4,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { useDisasterStore } from '../../store/useDisasterStore'
 import { extractCleanLocation } from '../../services/aiGeocodingService'
 import clsx from 'clsx'
+import { isDemo } from '../../config/demoMode'
 
 const TYPE_ICONS = {
   EARTHQUAKE: Activity, FLOOD: Droplets, CYCLONE: Wind, WILDFIRE: Flame,
@@ -90,6 +91,7 @@ export default function LiveFeed() {
     resetFilters();
     setActiveTarget('');
     setTargetCoords({ resetGlobal: true });
+    if (isDemo) return
     try {
       await fetch('http://127.0.0.1:3005/api/target-location', {
         method: 'POST',
@@ -172,7 +174,7 @@ export default function LiveFeed() {
             </span>
             <p style={{ color: 'var(--neu-text)', fontWeight: 700, fontSize: 15, margin: '0 0 6px' }}>No Active Disasters in {activeTarget}</p>
             <p style={{ color: 'var(--neu-text-light)', fontSize: 13, maxWidth: 260, lineHeight: 1.5, margin: '0 0 16px' }}>
-              Our AI agents, satellite trackers, and live scrapers found no recent disaster reports in this region.
+              {isDemo ? 'No exercise scenarios match these filters.' : 'Our AI agents, satellite trackers, and live scrapers found no recent disaster reports in this region.'}
             </p>
             <button
               onClick={handleReturnToGlobal}

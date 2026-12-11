@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react'
+import toast from 'react-hot-toast'
+import { isDemo } from '../../config/demoMode'
+import { getDemoResponsePlan, speakDemoBriefing } from '../../services/demoScenarios'
 import { X, ExternalLink, MapPin, Clock, Shield, AlertTriangle, Cpu, CheckSquare, Hospital, ShieldAlert, Flame, Home, Loader2, Map, ArrowLeft, Mic, Building2, Crosshair, Phone } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { useDisasterStore } from '../../store/useDisasterStore'
@@ -13,6 +16,10 @@ export default function EventDetail() {
 
   useEffect(() => {
     if (!selectedEvent) return;
+    if (isDemo) {
+      setAiPlan(null);
+      return;
+    }
     
     let isMounted = true;
     
@@ -43,7 +50,7 @@ export default function EventDetail() {
   const handleGeneratePlan = async () => {
     setLoadingAi(true);
     setAiPlan(null);
-    const plan = await generateAIResponsePlan(ev);
+    const plan = isDemo ? getDemoResponsePlan(ev) : await generateAIResponsePlan(ev);
     setAiPlan(plan);
     setLoadingAi(false);
   };
@@ -181,12 +188,16 @@ export default function EventDetail() {
               
               <button 
                 onClick={() => {
+                  if (isDemo) {
+                    if (!speakDemoBriefing(ev)) toast('Speech playback is unavailable in this browser.');
+                    return;
+                  }
                   const engine = getDristiEngine();
                   if (engine) engine._onWakeDetected(true);
                 }}
                 className="flex-1 btn justify-center py-3 text-center bg-white border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--emerald-dim)]"
               >
-                <Mic size={16} className="mr-1" /> Ask Dristi
+                <Mic size={16} className="mr-1" /> {isDemo ? 'Play Sample Briefing' : 'Ask Dristi'}
               </button>
             </div>
           )}
@@ -241,7 +252,7 @@ export default function EventDetail() {
         </div>
 
         {/* Emergency Services Section — Flowing seamlessly in single container */}
-        {(nearbyServices || (ev?.lat != null && !nearbyServices)) && (
+        {!isDemo && (nearbyServices || ev?.lat != null) && (
           <div className="p-5 border-b-2 border-[var(--border)] bg-[var(--surface-2)]">
             <div className="flex items-center justify-between mb-4">
               <h5 className="text-[var(--text-muted)] text-[10px] font-bold uppercase tracking-wider font-mono">Nearby Response Units</h5>
