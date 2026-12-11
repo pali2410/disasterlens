@@ -5,6 +5,7 @@ import {
 } from 'recharts';
 
 import { Link } from 'react-router-dom';
+import { isDemo } from '../../config/demoMode';
 
 export default function TrainingDashboard() {
   const [logs, setLogs] = useState([]);
@@ -12,6 +13,9 @@ export default function TrainingDashboard() {
   const [chartData, setChartData] = useState([]);
   const [activeStage, setActiveStage] = useState(0);
   const logsEndRef = useRef(null);
+  const demoTimer = useRef(null);
+
+  useEffect(() => () => clearInterval(demoTimer.current), []);
 
   useEffect(() => {
     // Scroll to bottom of logs
@@ -21,6 +25,7 @@ export default function TrainingDashboard() {
   }, [logs]);
 
   useEffect(() => {
+    if (isDemo) return;
     const eventSource = new EventSource('http://127.0.0.1:3005/api/training/stream');
     
     eventSource.onmessage = (event) => {
@@ -64,6 +69,33 @@ export default function TrainingDashboard() {
   }, [isTraining]);
 
   const startTraining = async () => {
+    if (isDemo) {
+      const losses = [1.45, 1.23, 1.04, 0.9, 0.79, 0.72];
+      let step = 0;
+      setIsTraining(true);
+      setActiveStage(0);
+      setChartData([]);
+      setLogs(['[DEMO] Preparing sample training metrics.']);
+      demoTimer.current = setInterval(() => {
+        step += 1;
+        if (step > losses.length + 2) {
+          clearInterval(demoTimer.current);
+          setLogs(previous => [...previous, '[DEMO] Sample run completed.']);
+          setActiveStage(4);
+          setIsTraining(false);
+        } else if (step <= 2) {
+          const message = step === 1 ? 'Tokenization example' : 'Layer setup example';
+          setLogs(previous => [...previous, `[DEMO] ${message}.`]);
+          setActiveStage(step);
+        } else {
+          const point = { step: step - 2, loss: losses[step - 3], epoch: (step - 2) / losses.length };
+          setActiveStage(3);
+          setChartData(previous => [...previous, point]);
+          setLogs(previous => [...previous, `[DEMO] Step ${point.step}, loss: ${point.loss}`]);
+        }
+      }, 650);
+      return;
+    }
     try {
       const res = await fetch('http://127.0.0.1:3005/api/training/start', { method: 'POST' });
       const data = await res.json();
@@ -102,7 +134,7 @@ export default function TrainingDashboard() {
           <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-indigo-500 bg-clip-text text-transparent">
             AI Fine-Tuning Pipeline
           </h1>
-          <p className="text-gray-400 mt-1">Live visualization of the Soup training loop.</p>
+          <p className="text-gray-400 mt-1">{isDemo ? 'Playback of sample training metrics.' : 'Live visualization of the Soup training loop.'}</p>
         </div>
         <button
           onClick={startTraining}
@@ -114,7 +146,7 @@ export default function TrainingDashboard() {
           }`}
         >
           {isTraining ? <Activity className="animate-spin" size={20} /> : <Play size={20} />}
-          {isTraining ? 'Training in Progress...' : 'Start Training Run'}
+          {isDemo ? (isTraining ? 'Playing Sample Run…' : 'Play Sample Run') : (isTraining ? 'Training in Progress...' : 'Start Training Run')}
         </button>
       </div>
 
