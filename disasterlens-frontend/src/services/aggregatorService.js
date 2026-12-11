@@ -221,7 +221,7 @@ export function filterEvents(events, {
 
   return events.filter(ev => {
     // Fast year check using string parsing instead of expensive Date object allocation
-    if (!searchText && ev.time) {
+    if (!searchText && ev.time && ev.source !== 'DEMO') {
       const yearStr = typeof ev.time === 'string' ? ev.time.slice(0, 4) : '';
       if (yearStr && Number(yearStr) < 2026) return false;
     }
