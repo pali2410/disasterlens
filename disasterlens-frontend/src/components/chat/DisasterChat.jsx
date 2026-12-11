@@ -296,7 +296,7 @@ function DisasterChat({ }, ref) {
             <div style={{ fontWeight:800, fontSize:13, color:'var(--text)' }}>{isDemo ? 'Exercise Chat' : 'DisasterLens AI'}</div>
             <div style={{ fontSize:10, color: selectedEvent ? 'var(--emerald)' : 'var(--text-dim)', display:'flex', alignItems:'center', gap:4 }}>
               <div style={{ width:6, height:6, borderRadius:'50%', background: selectedEvent ? 'var(--emerald)' : 'var(--text-dim)' }} />
-              {selectedEvent ? `Analyzing: ${(selectedEvent.title||'').substring(0,30)}...` : 'No event selected'}
+              {selectedEvent ? (isDemo ? selectedEvent.title : `Analyzing: ${(selectedEvent.title||'').substring(0,30)}...`) : 'No event selected'}
             </div>
           </div>
         </div>
@@ -372,7 +372,7 @@ function DisasterChat({ }, ref) {
               >
                 {selectedEvent
                   ? "Ask anything about this disaster event."
-                  : "Select a disaster event from the Live Feed to begin."}
+                  : isDemo ? "Select an incident from the exercise feed to begin." : "Select a disaster event from the Live Feed to begin."}
               </div>
             </div>
             {selectedEvent && (
@@ -668,7 +668,7 @@ function DisasterChat({ }, ref) {
             textAlign: "center",
           }}
         >
-          Powered by Qwen2:7b Enter to send Shift+Enter for new line
+          {isDemo ? 'Scripted exercise replies' : 'Powered by Qwen2:7b'} Enter to send Shift+Enter for new line
         </div>
       </div>
     </div>
