@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { isDemo } from '../../config/demoMode'
 import { useDisasterStore } from '../../store/useDisasterStore'
 import { useDristiStore, VOICE_STATES } from '../../store/useDristiStore'
 import {
@@ -798,7 +799,7 @@ function NeuralDeepDiveModal({ node, onClose, liveStats, events, aiEvents, conve
           borderBottom: `1px solid ${node.color}30`,
           background: 'rgba(20,15,8,0.85)',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className="dl-mind-nav" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{
               width: 38, height: 38, borderRadius: '50%',
               background: node.glowColor,
@@ -1112,8 +1113,8 @@ export default function AIMindPage() {
   const activity = nodeActivity()
 
   return (
-    <div style={{
-      width: '100vw', height: '100vh',
+    <div className="dl-mind" style={{
+      width: '100%', height: '100dvh',
       background: '#0a0804',
       color: '#e8d5b0',
       fontFamily: "'Inter', 'JetBrains Mono', monospace",
@@ -1133,7 +1134,7 @@ export default function AIMindPage() {
       }} />
 
       {/* ── Top Header Bar ── */}
-      <div style={{
+      <div className="dl-mind-header" style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '12px 20px',
         borderBottom: '1px solid rgba(200,160,80,0.12)',
@@ -1172,12 +1173,12 @@ export default function AIMindPage() {
                 AI MIND
               </div>
               <div style={{ fontSize: 9.5, color: 'rgba(200,160,80,0.55)', letterSpacing: '0.06em' }}>
-                LIVE NEURAL SYNAPSE TOPOLOGY
+                {isDemo ? 'Architecture simulation' : 'Live architecture'}
               </div>
             </div>
           </div>
           
-          <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(200,160,80,0.08)', borderRadius: 6, padding: 3, border: '1px solid rgba(200,160,80,0.15)', marginLeft: 32 }}>
+          <div className="dl-mind-views" style={{ display: 'flex', alignItems: 'center', background: 'rgba(200,160,80,0.08)', borderRadius: 6, padding: 3, border: '1px solid rgba(200,160,80,0.15)', marginLeft: 32 }}>
             <button
               onClick={() => setViewMode('graph')}
               style={{
@@ -1218,12 +1219,12 @@ export default function AIMindPage() {
         </div>
 
         {/* Live Status Indicators with Vector Icons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div className="dl-mind-stats" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           {[
             { label: 'Events', value: events.length + aiEvents.length, iconName: 'Database', color: '#f97316' },
             { label: 'Voice', value: voiceState, iconName: 'Mic', color: '#06b6d4' },
             { label: 'Chat Turns', value: conversationHistory.length, iconName: 'MessageSquare', color: '#3b82f6' },
-            { label: 'Agents', value: '8 Online', iconName: 'Zap', color: '#a855f7' },
+            { label: 'Agents', value: isDemo ? '8 modeled' : '8 Online', iconName: 'Zap', color: '#a855f7' },
           ].map(stat => (
             <div key={stat.label} style={{
               display: 'flex', flexDirection: 'column', alignItems: 'center',
@@ -1369,7 +1370,7 @@ export default function AIMindPage() {
         </div>
 
         {/* ── Right Panel: Selected Node Details & Deep Dive Trigger ── */}
-        <div style={{
+        <div className={`dl-mind-detail${selectedNode ? ' is-open' : ''}`} style={{
           width: selectedNode ? 320 : 0,
           transition: 'width 0.3s cubic-bezier(0.4,0,0.2,1)',
           overflow: 'hidden',
