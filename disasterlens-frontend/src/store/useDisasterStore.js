@@ -4,6 +4,8 @@
  * No mock data — state is populated from real API calls only
  */
 import { create } from 'zustand'
+import { isDemo } from '../config/demoMode'
+import { demoEvents, getDemoForecast } from '../services/demoScenarios'
 import { fetchAllLiveData, filterEvents, buildStats } from '../services/aggregatorService'
 import { geocodeBatch, geocodeEvent } from '../services/aiGeocodingService'
 import { fetchNearbyEmergencyServices } from '../services/emergencyServicesService'
@@ -79,6 +81,18 @@ export const useDisasterStore = create((set, get) => ({
    * Fetch all live data from all sources
    */
   fetchLiveData: async () => {
+    if (isDemo) {
+      set({
+        events: demoEvents,
+        stats: buildStats(demoEvents),
+        sourceStatus: { DEMO: 'fulfilled' },
+        fetchedAt: new Date().toISOString(),
+        totalRaw: demoEvents.length,
+        loading: false,
+        error: null,
+      })
+      return
+    }
     if (get().loading) return // Prevent concurrent double-fetches (e.g., React StrictMode)
     set({ loading: true, error: null })
     try {
@@ -299,7 +313,8 @@ export const useDisasterStore = create((set, get) => ({
    * Select an event (show detail panel)
    */
   selectEvent: async (event) => {
-    set({ selectedEvent: event, globeFocusMode: true, nearbyServices: null })
+    set({ selectedEvent: event, globeFocusMode: Boolean(event), nearbyServices: isDemo ? {} : null })
+    if (isDemo) return
 
     // If the event doesn't have explicit coordinates, trigger on-demand AI geocoding
     let resolvedEvent = event;
@@ -416,6 +431,11 @@ export const useDisasterStore = create((set, get) => ({
   
   fetchPrediction: async (locationName, coords = null) => {
     const loc = locationName || get().activeTarget || 'Gandhinagar'
+    if (isDemo) {
+      const data = getDemoForecast(loc)
+      set({ predictionData: data, isPredicting: false, predictionError: data ? null : 'Try Gandhinagar, Ahmedabad, Tokyo, Los Angeles, or Manila.' })
+      return data
+    }
     set({ isPredicting: true, predictionError: null })
     try {
       let queryParams = `location=${encodeURIComponent(loc)}`
