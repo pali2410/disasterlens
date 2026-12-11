@@ -82,19 +82,19 @@ export default function DisasterPredictionModal() {
   const strokeDashoffset = circumference - (score / 100) * circumference;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75 animate-fadeIn">
+    <div className="dl-modal-overlay fixed inset-0 flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="dl-forecast-title">
       {/* Container with Glassmorphism Cyberpunk HUD styling */}
-      <div className="relative w-full max-w-5xl max-h-[92vh] flex flex-col bg-[#0b1120] border border-cyan-500 border-2 rounded-2xl shadow-[4px_4px_0px_rgba(6,182,212,0.8)] overflow-hidden text-slate-100">
+      <div className="dl-modal dl-forecast relative w-full max-w-5xl flex flex-col bg-[#0b1120] border border-cyan-500 border-2 rounded-2xl shadow-[4px_4px_0px_rgba(6,182,212,0.8)] overflow-hidden text-slate-100">
         
         {/* Top Glowing Header Bar */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-cyan-500 border-b-2 bg-gradient-to-r from-cyan-950/40 via-slate-900/40 to-blue-950/40">
+        <div className="dl-modal-header flex items-center justify-between px-6 py-4 border-b border-cyan-500 border-b-2 bg-gradient-to-r from-cyan-950/40 via-slate-900/40 to-blue-950/40">
           <div className="flex items-center gap-3">
             <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-400 border-2 shadow-[4px_4px_0px_rgba(6,182,212,0.8)]">
               <Sparkles className="w-5 h-5 text-cyan-400 animate-pulse" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold tracking-wide text-white font-mono uppercase">
+                <h2 id="dl-forecast-title" className="text-lg font-bold tracking-wide text-white">
                   {isDemo ? 'Exercise Forecast' : 'AI Early Warning & Risk Prediction'}
                 </h2>
                 <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500 border-2 flex items-center gap-1">
@@ -103,7 +103,7 @@ export default function DisasterPredictionModal() {
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                Satellite meteorological telemetry & multi-hazard risk forecasting
+                {isDemo ? 'Sample hazard outlook' : 'Weather telemetry and hazard outlook'}
               </p>
             </div>
           </div>
@@ -118,6 +118,9 @@ export default function DisasterPredictionModal() {
               <RefreshCw className={`w-4 h-4 ${isPredicting ? 'animate-spin text-cyan-400' : ''}`} />
             </button>
             <button
+              type="button"
+              autoFocus
+              aria-label="Close forecast"
               onClick={() => setPredictiveModalOpen(false)}
               className="p-2 rounded-lg bg-slate-800 hover:bg-rose-950/50 hover:text-rose-400 text-slate-400 transition-colors border border-slate-600 border-2 hover:border-rose-800"
             >
@@ -127,15 +130,16 @@ export default function DisasterPredictionModal() {
         </div>
 
         {/* Location Search Bar & Quick Presets */}
-        <div className="px-6 py-3 border-b border-slate-600 border-2 border-b-2 bg-slate-950 flex flex-wrap items-center justify-between gap-3">
-          <form onSubmit={handleSearch} className="flex-1 min-w-[280px] flex items-center gap-2">
+        <div className="dl-forecast-controls px-6 py-3 border-b border-slate-600 bg-slate-950 flex flex-wrap items-center justify-between gap-3">
+          <form onSubmit={handleSearch} className="dl-forecast-form flex-1 flex items-center gap-2">
             <div className="relative flex-1">
               <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-cyan-400" />
               <input
                 type="text"
                 value={searchLocation}
                 onChange={(e) => setSearchLocation(e.target.value)}
-                placeholder="Enter city, state, or country (e.g. Gandhinagar, Tokyo, Miami, Mumbai)..."
+                aria-label="Forecast location"
+                placeholder={isDemo ? "Try Tokyo or Gandhinagar" : "Enter a city, state or country"}
                 className="w-full pl-9 pr-4 py-2 text-sm bg-slate-900 border border-slate-600 border-2 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all font-mono"
               />
             </div>
@@ -152,7 +156,7 @@ export default function DisasterPredictionModal() {
           {/* Quick Location Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto py-1 text-xs">
             <span className="text-[11px] text-slate-500 font-mono mr-1">PRESETS:</span>
-            {['Gandhinagar', 'Delhi', 'Tokyo', 'Miami', 'California', 'Mumbai'].map(city => (
+            {(isDemo ? ['Gandhinagar', 'Ahmedabad', 'Tokyo', 'Los Angeles', 'Manila'] : ['Gandhinagar', 'Delhi', 'Tokyo', 'Miami', 'California', 'Mumbai']).map(city => (
               <button
                 key={city}
                 type="button"
@@ -173,7 +177,7 @@ export default function DisasterPredictionModal() {
         </div>
 
         {/* Scrollable Content Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+        <div className="dl-modal-scroll flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
           
           {p.unverifiedQuery && !isPredicting && (
             <div className="p-3.5 rounded-xl bg-amber-950/50 border border-amber-500 border-2 text-amber-200 flex items-center justify-between gap-3 text-xs font-mono shadow-[4px_4px_0px_rgba(245,158,11,0.8)] animate-fadeIn">
@@ -574,7 +578,7 @@ export default function DisasterPredictionModal() {
                 {/* TAB 3: 7-DAY TIMELINE */}
                 {activeTab === '7day' && timeline.length > 0 && (
                   <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3 animate-fadeIn">
-                    <div className="grid grid-cols-7 gap-2 pt-1">
+                    <div className="dl-forecast-days grid grid-cols-7 gap-2 pt-1">
                       {timeline.map((item, idx) => {
                         const dayName = new Date(item.date).toLocaleDateString('en-US', { weekday: 'short' });
                         const dayNum = new Date(item.date).getDate();

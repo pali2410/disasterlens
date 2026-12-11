@@ -170,9 +170,9 @@ export default function LiveFeed() {
               <ShieldCheck size={24} />
             </div>
             <span style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--neu-accent)', background: 'rgba(232,160,69,0.12)', padding: '3px 8px', borderRadius: 20, marginBottom: 8 }}>
-              Target All-Clear
+              {isDemo ? 'Exercise filters' : 'Target All-Clear'}
             </span>
-            <p style={{ color: 'var(--neu-text)', fontWeight: 700, fontSize: 15, margin: '0 0 6px' }}>No Active Disasters in {activeTarget}</p>
+            <p style={{ color: 'var(--neu-text)', fontWeight: 700, fontSize: 15, margin: '0 0 6px' }}>{isDemo ? `No exercise incidents in ${activeTarget}` : `No active disasters in ${activeTarget}`}</p>
             <p style={{ color: 'var(--neu-text-light)', fontSize: 13, maxWidth: 260, lineHeight: 1.5, margin: '0 0 16px' }}>
               {isDemo ? 'No exercise scenarios match these filters.' : 'Our AI agents, satellite trackers, and live scrapers found no recent disaster reports in this region.'}
             </p>
@@ -241,7 +241,8 @@ function EventCard({ event, isSelected, onClick }) {
         boxShadow: isSelected ? '0 0 12px rgba(232,160,69,0.25)' : 'none',
         transition: 'all 0.15s',
       }}
-      className="text-left"
+      className="dl-incident-card text-left"
+      data-selected={isSelected || undefined}
     >
       {/* Top row: Type / Source / Priority */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
@@ -285,7 +286,7 @@ function EventCard({ event, isSelected, onClick }) {
 
       {/* Title */}
       <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--neu-text)', lineHeight: 1.5, margin: '0 0 8px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-        {event.title}
+        <button type="button" className="dl-incident-link" onClick={e => { e.stopPropagation(); onClick(); }}>{event.title}</button>
       </p>
 
       {/* Magnitude / Depth strip if earthquake */}
@@ -318,6 +319,7 @@ function EventCard({ event, isSelected, onClick }) {
           <button
             onClick={e => { e.stopPropagation(); setExpanded(!expanded) }}
             style={{ padding: 2, color: 'var(--neu-text-light)', background: 'transparent', border: 'none', cursor: 'pointer' }}
+            aria-expanded={expanded}
             title={expanded ? 'Collapse' : 'Expand details'}
           >
             {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}

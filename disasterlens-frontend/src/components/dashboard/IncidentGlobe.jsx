@@ -80,7 +80,8 @@ const SERVICE_META = [
 
 export default function IncidentGlobe() {
   const globeRef = useRef()
-  const [dimensions, setDimensions] = useState({ width: window.innerWidth, height: window.innerHeight })
+  const mapContainerRef = useRef(null)
+  const [dimensions, setDimensions] = useState({ width: 1, height: 1 })
 
   const { 
     getMapEvents, selectedEvent, selectEvent,
@@ -92,11 +93,16 @@ export default function IncidentGlobe() {
 
   const [activeRoute, setActiveRoute] = useState(null)
 
-  // Resize handler
   useEffect(() => {
-    const h = () => setDimensions({ width: window.innerWidth, height: window.innerHeight })
-    window.addEventListener('resize', h)
-    return () => window.removeEventListener('resize', h)
+    const container = mapContainerRef.current
+    if (!container) return
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      const width = Math.max(1, Math.floor(contentRect.width))
+      const height = Math.max(1, Math.floor(contentRect.height))
+      setDimensions(previous => previous.width === width && previous.height === height ? previous : { width, height })
+    })
+    observer.observe(container)
+    return () => observer.disconnect()
   }, [])
 
   // Fly to selected event
@@ -322,11 +328,12 @@ export default function IncidentGlobe() {
   const isLoadingServices = globeFocusMode && selectedEvent?.lat != null && !nearbyServices
 
   return (
-    <div className="absolute inset-0 bg-transparent overflow-hidden cursor-crosshair">
+    <div ref={mapContainerRef} className="absolute inset-0 bg-transparent overflow-hidden cursor-crosshair">
       <Globe
         ref={globeRef}
         width={dimensions.width}
         height={dimensions.height}
+        onGlobeReady={() => globeRef.current?.renderer().setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))}
         globeImageUrl="//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"
         bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"
         backgroundImageUrl="//unpkg.com/three-globe/example/img/night-sky.png"
@@ -556,7 +563,7 @@ export default function IncidentGlobe() {
 
       {/* High-End Tactical Telemetry HUD Command Banner */}
       {selectedEvent && (
-        <div className="absolute top-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3.5 bg-slate-950/95 backdrop-blur-2xl border border-cyan-500/50 shadow-[0_12px_40px_rgba(0,0,0,0.85),0_0_25px_rgba(6,182,212,0.3)] rounded-xl px-4 py-2.5 pointer-events-auto transition-all animate-fadeIn max-w-[92vw] sm:max-w-2xl">
+        <div className="dl-globe-focus absolute left-1/2 -translate-x-1/2 z-10 flex items-center gap-3.5 bg-slate-950/95 backdrop-blur-2xl border border-cyan-500/50 shadow-[0_12px_40px_rgba(0,0,0,0.85),0_0_25px_rgba(6,182,212,0.3)] rounded-xl px-4 py-2.5 pointer-events-auto transition-all animate-fadeIn max-w-[92vw] sm:max-w-2xl">
           {/* Static Tactical Icon */}
           <div className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-cyan-950/80 border border-cyan-400/80 shadow-[0_0_12px_rgba(6,182,212,0.4)] shrink-0">
             <Crosshair size={16} className="text-cyan-400" />

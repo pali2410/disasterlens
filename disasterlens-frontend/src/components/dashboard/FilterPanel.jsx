@@ -1,4 +1,4 @@
-import { X, SlidersHorizontal, Target, ChevronDown, ChevronUp } from 'lucide-react'
+import { X, SlidersHorizontal, Target, ChevronDown } from 'lucide-react'
 import { useDisasterStore } from '../../store/useDisasterStore'
 import { useState, useEffect, useRef } from 'react'
 import toast from 'react-hot-toast'
@@ -22,90 +22,27 @@ const PRIORITY_OPTIONS = [
   { label: 'Critical 85+', value: 85 },
 ]
 
-// Colors per disaster type (using theme variables)
-const TYPE_COLORS = {
-  EARTHQUAKE: 'var(--orange)', FLOOD: 'var(--sky)', CYCLONE: 'var(--cyan)', WILDFIRE: 'var(--rose)',
-  LANDSLIDE: 'var(--violet)', VOLCANIC: 'var(--rose)', DROUGHT: 'var(--amber)', EPIDEMIC: 'var(--emerald)',
-  INDUSTRIAL: 'var(--text-muted)', OTHER: 'var(--text-muted)',
-}
-const CAT_COLORS = {
-  RESCUE: 'var(--rose)', MEDICAL: 'var(--orange)', INFRA: 'var(--sky)', MISSING: 'var(--amber)',
-  FOOD_WATER: 'var(--emerald)', WARNING: 'var(--fuchsia)', CASUALTY: 'var(--rose)', EVACUATION: 'var(--violet)', UPDATE: 'var(--cyan)',
-}
-const SOURCE_COLORS = { USGS: 'var(--sky)', GDACS: 'var(--emerald)', NASA_EONET: 'var(--violet)', RELIEFWEB: 'var(--amber)' }
-
-function CustomDropdown({ id, label, value, options, onChange, multi, color }) {
-  const { openDropdownId, setOpenDropdownId } = useDisasterStore();
-  const open = openDropdownId === id;
-  const ref = useRef();
-
-  useEffect(() => {
-    const handleClick = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) {
-        if (openDropdownId === id) setOpenDropdownId(null);
-      }
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [openDropdownId, id, setOpenDropdownId]);
-  
-  const handleSelect = (val) => {
-    if (multi) {
-      const isSelected = value.includes(val);
-      onChange(isSelected ? value.filter(v => v !== val) : [...value, val]);
-    } else {
-      onChange(val);
-      setOpenDropdownId(null);
-    }
-  };
-
-  let display = 'Select...';
-  if (multi) {
-    if (value.length === 0) display = 'All';
-    else if (value.length === 1) display = options.find(o => o.value === value[0])?.label || value[0];
-    else display = `${value.length} selected`;
-  } else {
-    const selectedOpt = options.find(o => o.value === value || (o.value === null && value === null));
-    if (selectedOpt) display = selectedOpt.label;
-  }
+function FilterSelect({ id, label, value, options, onChange }) {
+  const selectedIndex = options.findIndex(option => option.value === value)
+  const inputId = `dl-filter-${id}`
 
   return (
-    <div ref={ref} style={{ marginBottom: 16 }}>
-      <label style={{ display: 'block', fontSize: 9, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: color, marginBottom: 8 }}>
-        {label}
-      </label>
-      <div style={{ position: 'relative' }}>
-        <button 
-          onClick={() => setOpenDropdownId(open ? null : id)}
-          style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--surface)', border: open ? `1px solid ${color}` : '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontSize: 11, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s', boxShadow: open ? `0 0 10px ${color}33` : 'none' }}
+    <div className="dl-filter-field">
+      <label htmlFor={inputId}>{label}</label>
+      <div>
+        <select
+          id={inputId}
+          value={String(Math.max(0, selectedIndex))}
+          onChange={event => onChange(options[Number(event.target.value)].value)}
         >
-          {display}
-          {open ? <ChevronUp size={12} style={{ color: color }} /> : <ChevronDown size={12} style={{ color: 'var(--text-muted)' }} />}
-        </button>
-        
-        {open && (
-          <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: 'var(--surface-2)', border: `1px solid ${color}66`, borderRadius: 8, zIndex: 50, maxHeight: 180, overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.7)' }}>
-            {options.map((opt, i) => {
-              const isSelected = multi ? value.includes(opt.value) : (value === opt.value || (value === null && opt.value === null));
-              const optColor = opt.color || color;
-              return (
-                <div 
-                  key={i} 
-                  onClick={() => handleSelect(opt.value)}
-                  style={{ padding: '8px 12px', fontSize: 11, fontWeight: 600, color: isSelected ? optColor : 'var(--text-muted)', background: isSelected ? 'var(--surface)' : 'transparent', cursor: 'pointer', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8, transition: 'all 0.15s' }}
-                >
-                  <div style={{ width: 12, height: 12, borderRadius: 3, border: `1px solid ${isSelected ? optColor : 'var(--border)'}`, background: isSelected ? optColor : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s' }}>
-                    {isSelected && <div style={{ width: 6, height: 6, background: 'var(--bg)', borderRadius: 1 }} />}
-                  </div>
-                  {opt.label}
-                </div>
-              );
-            })}
-          </div>
-        )}
+          {options.map((option, index) => (
+            <option key={option.label} value={String(index)}>{option.label}</option>
+          ))}
+        </select>
+        <ChevronDown size={15} aria-hidden="true" />
       </div>
     </div>
-  );
+  )
 }
 
 export default function FilterPanel({ onClose }) {
@@ -208,13 +145,13 @@ export default function FilterPanel({ onClose }) {
   }
 
   return (
-    <div style={{ background: 'transparent', color: 'var(--text)' }}>
+    <div className="dl-filter-content" style={{ background: 'transparent', color: 'var(--text)' }}>
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--amber)', fontWeight: 700, fontSize: 13 }}>
           <SlidersHorizontal size={15} />
-          Global Target Filters
+          Incident Filters
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button onClick={handleResetAll} style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}>
@@ -230,7 +167,7 @@ export default function FilterPanel({ onClose }) {
 
       {/* Search */}
       <div style={{ marginBottom: 24 }}>
-        <label style={{ display: 'block', fontSize: 9, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--sky)', marginBottom: 8 }}>
+        <label htmlFor="dl-location-filter" style={{ display: 'block', fontSize: 9, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--sky)', marginBottom: 8 }}>
           Search & Target
         </label>
         {activeTarget && (
@@ -243,11 +180,12 @@ export default function FilterPanel({ onClose }) {
         )}
         <div ref={searchRef} style={{ position: 'relative', display: 'flex', gap: 6 }}>
           <input
+            id="dl-location-filter"
             type="text"
             value={filters.searchText || ''}
             onChange={handleSearchChange}
             onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true) }}
-            placeholder="earthquake, Mumbai, rescue…"
+            placeholder={isDemo ? "Try Tokyo or Gandhinagar" : "Search by location or incident"}
             className="input"
             style={{ flex: 1 }}
           />
@@ -267,9 +205,11 @@ export default function FilterPanel({ onClose }) {
               borderRadius: 8, zIndex: 100, maxHeight: 180, overflowY: 'auto'
             }}>
               {suggestions.map((s, i) => (
-                <div
+                <button
                   key={i}
-                  onMouseDown={() => selectSuggestion(s)}
+                  type="button"
+                  className="dl-location-suggestion"
+                  onClick={() => selectSuggestion(s)}
                   style={{
                     padding: '8px 12px', fontSize: 11, cursor: 'pointer',
                     borderBottom: '1px solid var(--border)', display: 'flex',
@@ -278,10 +218,8 @@ export default function FilterPanel({ onClose }) {
                   }}
                 >
                   <span style={{ fontWeight: 600 }}>{s.fullName}</span>
-                  <span style={{ fontSize: 9, color: 'var(--text-muted)', background: 'var(--surface-2)', padding: '2px 5px', borderRadius: 4 }}>
-                    {s.population > 1000000 ? (s.population / 1000000).toFixed(1) + 'M' : (s.population / 1000).toFixed(0) + 'k'}
-                  </span>
-                </div>
+                  {Number.isFinite(s.population) && <span>{Math.round(s.population / 1000).toLocaleString()}k</span>}
+                </button>
               ))}
             </div>
           )}
@@ -289,55 +227,45 @@ export default function FilterPanel({ onClose }) {
       </div>
 
       {/* Disaster Type (Custom Dropdown) */}
-      <CustomDropdown
+      <FilterSelect
         id="type"
         label="Disaster Type"
-        color="var(--orange)"
-        multi={false}
         value={(filters.types && filters.types.length > 0) ? filters.types[0] : null}
-        options={[{ label: 'All types', value: null }, ...TYPES.map(t => ({ label: t, value: t, color: TYPE_COLORS[t] }))]}
+        options={[{ label: 'All types', value: null }, ...TYPES.map(t => ({ label: t, value: t }))]}
         onChange={val => setFilter('types', val ? [val] : [])}
       />
 
       {/* Category (Custom Dropdown) */}
-      <CustomDropdown
+      <FilterSelect
         id="category"
         label="Category"
-        color="var(--violet)"
-        multi={false}
         value={(filters.categories && filters.categories.length > 0) ? filters.categories[0] : null}
-        options={[{ label: 'All categories', value: null }, ...CATEGORIES.map(c => ({ label: c.replace('_', '/'), value: c, color: CAT_COLORS[c] }))]}
+        options={[{ label: 'All categories', value: null }, ...CATEGORIES.map(c => ({ label: c.replace('_', '/'), value: c }))]}
         onChange={val => setFilter('categories', val ? [val] : [])}
       />
 
       {/* Source (Custom Dropdown) */}
-      <CustomDropdown
+      <FilterSelect
         id="source"
         label="Data Source"
-        color="var(--sky)"
-        multi={false}
         value={(filters.sources && filters.sources.length > 0) ? filters.sources[0] : null}
-        options={[{ label: 'All sources', value: null }, ...SOURCES.map(s => ({ label: s, value: s, color: SOURCE_COLORS[s] }))]}
+        options={[{ label: 'All sources', value: null }, ...SOURCES.map(s => ({ label: s, value: s }))]}
         onChange={val => setFilter('sources', val ? [val] : [])}
       />
 
       {/* Min Priority (Custom Dropdown) */}
-      <CustomDropdown
+      <FilterSelect
         id="priority"
         label="Min Priority"
-        color="var(--emerald)"
-        multi={false}
         value={filters.minPriority || 0}
         options={PRIORITY_OPTIONS}
         onChange={val => setFilter('minPriority', val)}
       />
 
       {/* Time Range (Custom Dropdown) */}
-      <CustomDropdown
+      <FilterSelect
         id="time"
         label="Time Range"
-        color="var(--fuchsia)"
-        multi={false}
         value={filters.since ?? null}
         options={TIME_OPTIONS}
         onChange={val => setFilter('since', val)}

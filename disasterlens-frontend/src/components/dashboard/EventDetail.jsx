@@ -56,24 +56,19 @@ export default function EventDetail() {
   };
 
   return (
-    <div className="fixed top-20 bottom-4 right-4 z-[90] w-[400px] xl:w-[480px] bg-[var(--surface-2)] border-2 border-[var(--border)] rounded-lg shadow-[6px_6px_0px_var(--border)]
-      flex flex-col overflow-hidden animate-slideUp font-poppins text-[var(--text)]">
+    <div className="dl-incident-detail flex flex-col overflow-hidden text-[var(--text)]">
 
       {/* Header highlighted band */}
       <div className="paper-card-header yellow relative">
-        <span className="uppercase text-[var(--text)] font-mono font-bold">{ev.source || 'INTEL_FEED'}</span>
-        <span className="text-[var(--rose)] font-bold tracking-widest text-[11px] font-mono">
-          No. {ev.id ? ev.id.toString().substring(0,6).toUpperCase() : 'EV-001'}
-        </span>
+        <span className="font-semibold">{isDemo ? 'Exercise incident' : (ev.source || 'Intelligence report')}</span>
+        <button type="button" className="dl-detail-close" aria-label="Close incident details" onClick={clearSelectedEvent}>
+          <X size={19} aria-hidden="true" />
+        </button>
       </div>
 
       <div className="p-5 border-b-2 border-[var(--border)] relative bg-[var(--surface-2)]">
-        <button onClick={clearSelectedEvent}
-          className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text)] transition-colors p-1">
-          <X size={20} strokeWidth={2.5} />
-        </button>
-        <div className="pr-8 mb-2">
-           <h2 className="text-[var(--text)] font-extrabold text-2xl leading-tight uppercase font-serif" style={{ fontFamily: 'Fraunces, serif' }}>
+        <div className="mb-3">
+           <h2 className="dl-incident-title">
              {ev.title}
            </h2>
         </div>
@@ -91,18 +86,18 @@ export default function EventDetail() {
       </div>
 
       {/* Single Unified Scrollable Content Container — NO DOUBLE SCROLLBARS */}
-      <div className="flex-1 overflow-y-auto bg-[var(--surface)] text-sm custom-scrollbar">
+      <div className="dl-incident-body flex-1 overflow-y-auto bg-[var(--surface)] text-sm custom-scrollbar">
         
         {/* Priority & Credibility combined */}
         <div className="p-5 border-b-2 border-[var(--border)] bg-[var(--surface-2)]">
           <div className="grid grid-cols-2 gap-4">
             <div>
               <div className="text-[10px] mb-1 font-bold uppercase tracking-wider font-mono text-[var(--text-muted)]">Priority Score</div>
-              <div className="text-xl font-extrabold font-serif text-[var(--rose)]">{ev.priority || '65'}/100</div>
+              <div className="text-xl font-extrabold font-serif text-[var(--rose)]">{ev.priority != null ? `${ev.priority}/100` : '—'}</div>
             </div>
             <div>
               <div className="text-[10px] mb-1 font-bold uppercase tracking-wider font-mono text-[var(--text-muted)]">Credibility</div>
-              <div className="text-xl font-extrabold font-serif text-emerald-600">{ev.credibility || '96'}/100</div>
+              <div className="text-xl font-extrabold font-serif text-emerald-600">{ev.credibility != null ? `${ev.credibility}/100` : (isDemo ? 'Simulated' : '—')}</div>
             </div>
           </div>
         </div>

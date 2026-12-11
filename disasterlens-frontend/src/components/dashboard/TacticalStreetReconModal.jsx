@@ -306,11 +306,11 @@ export default function TacticalStreetReconModal() {
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center"
+      className="dl-modal-overlay fixed inset-0 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="Street reconnaissance"
       style={{ background: 'rgba(0,0,0,0.88)', backdropFilter: 'blur(18px)' }}
     >
       <div
-        className="relative flex flex-col w-full max-w-[98vw] h-[95vh] rounded-2xl overflow-hidden"
+        className="dl-modal dl-recon relative flex flex-col w-full overflow-hidden"
         style={{
           background: 'linear-gradient(135deg,#0a1628 0%,#0d1f3a 50%,#0a1628 100%)',
           border: '1.5px solid rgba(6,182,212,0.35)',
@@ -321,7 +321,7 @@ export default function TacticalStreetReconModal() {
       >
         {/* ─── HUD Header ─────────────────────────────────── */}
         <div
-          className="flex items-center justify-between px-5 py-2.5 shrink-0"
+          className="dl-modal-header dl-recon-header flex items-center justify-between px-5 py-2.5 shrink-0"
           style={{ background: 'linear-gradient(90deg,rgba(6,182,212,0.12),rgba(15,23,42,0.95))', borderBottom: '1px solid rgba(6,182,212,0.3)' }}
         >
           <div className="flex items-center gap-3">
@@ -341,13 +341,13 @@ export default function TacticalStreetReconModal() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap justify-end">
+          <div className="dl-recon-tools flex items-center gap-2 flex-wrap justify-end">
             {/* Layer switcher */}
             {Object.entries(TILE_LAYERS).map(([key, cfg]) => (
               <button
                 key={key}
                 onClick={() => setActiveLayer(key)}
-                className="hidden md:flex px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all duration-150"
+                className="flex px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all duration-150"
                 style={{
                   background: activeLayer === key ? 'rgba(6,182,212,0.22)' : 'rgba(255,255,255,0.04)',
                   border:     activeLayer === key ? '1px solid rgba(6,182,212,0.7)' : '1px solid rgba(255,255,255,0.1)',
@@ -381,6 +381,9 @@ export default function TacticalStreetReconModal() {
             </button>
             {/* Close */}
             <button
+              type="button"
+              autoFocus
+              aria-label="Close street reconnaissance"
               onClick={closeTacticalRecon}
               className="flex items-center justify-center w-8 h-8 rounded-lg hover:bg-red-500/20 transition-all duration-150 cursor-pointer"
               style={{ border: '1px solid rgba(239,68,68,0.3)', color: '#f87171' }}
@@ -389,10 +392,10 @@ export default function TacticalStreetReconModal() {
         </div>
 
         {/* ─── Body: Map + Right Sidebar ─────────────────── */}
-        <div className="flex flex-1 min-h-0 overflow-hidden">
+        <div className="dl-recon-body flex flex-1 min-h-0 overflow-hidden">
 
           {/* MAP */}
-          <div className="flex-1 relative" style={{ willChange: 'transform', transform: 'translateZ(0)' }}>
+          <div className="dl-recon-map flex-1 relative" style={{ willChange: 'transform', transform: 'translateZ(0)' }}>
             {/* HUD scanline overlay */}
             <div
               className="absolute inset-0 pointer-events-none z-10"
@@ -546,7 +549,7 @@ export default function TacticalStreetReconModal() {
 
           {/* RIGHT SIDEBAR */}
           <div
-            className="w-[290px] shrink-0 flex flex-col overflow-y-auto"
+            className="dl-recon-side w-[290px] shrink-0 flex flex-col overflow-y-auto"
             style={{ background: 'rgba(10,22,40,0.97)', borderLeft: '1px solid rgba(6,182,212,0.18)', scrollbarWidth: 'thin', scrollbarColor: 'rgba(6,182,212,0.2) transparent' }}
           >
 
