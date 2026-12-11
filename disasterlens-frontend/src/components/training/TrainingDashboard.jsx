@@ -121,10 +121,10 @@ export default function TrainingDashboard() {
   ];
 
   return (
-    <div className="p-6 h-screen flex flex-col bg-[#0a0a0a] text-white overflow-hidden">
+    <div className="dl-training text-white">
       
       {/* Header */}
-      <div className="flex justify-between items-start mb-8">
+      <div className="dl-training-header flex flex-wrap justify-between items-start gap-4">
         <div>
           <div className="mb-4">
             <Link to="/" className="text-sm text-gray-400 hover:text-white flex items-center gap-1 w-fit transition-colors">
@@ -132,7 +132,7 @@ export default function TrainingDashboard() {
             </Link>
           </div>
           <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-indigo-500 bg-clip-text text-transparent">
-            AI Fine-Tuning Pipeline
+            {isDemo ? 'Training replay' : 'AI Fine-Tuning Pipeline'}
           </h1>
           <p className="text-gray-400 mt-1">{isDemo ? 'Playback of sample training metrics.' : 'Live visualization of the Soup training loop.'}</p>
         </div>
@@ -150,13 +150,13 @@ export default function TrainingDashboard() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
+      <div className="dl-training-grid">
         
         {/* Left Column: Architecture Tree & Logs */}
-        <div className="col-span-1 flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-4">
           
           {/* Architecture Tree */}
-          <div className="bg-[#111111] border border-gray-800 rounded-xl p-5 flex-1 shadow-xl">
+          <div className="dl-training-card rounded-xl p-4 sm:p-5 flex-1 shadow-xl">
             <h2 className="text-lg font-semibold mb-6 flex items-center gap-2">
               <Layers size={20} className="text-indigo-400" /> Pipeline Architecture
             </h2>
@@ -197,10 +197,10 @@ export default function TrainingDashboard() {
         </div>
 
         {/* Right Column: Chart & Terminal */}
-        <div className="col-span-2 flex flex-col gap-6 h-full">
+        <div className="flex min-w-0 flex-col gap-4">
           
           {/* Real-Time Loss Graph */}
-          <div className="bg-[#111111] border border-gray-800 rounded-xl p-5 h-64 flex flex-col shadow-xl">
+          <div className="dl-training-card rounded-xl p-4 sm:p-5 h-64 flex flex-col shadow-xl">
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
               <Activity size={20} className="text-indigo-400" /> Model Convergence (Loss)
             </h2>
@@ -235,19 +235,19 @@ export default function TrainingDashboard() {
           </div>
 
           {/* Terminal View */}
-          <div className="bg-[#050505] border border-gray-800 rounded-xl flex flex-col flex-1 shadow-xl min-h-0 overflow-hidden">
+          <div className="dl-training-card rounded-xl flex flex-col min-h-52 max-h-96 overflow-hidden">
             <div className="bg-[#1a1a1a] px-4 py-2 flex items-center gap-2 border-b border-gray-800">
               <div className="flex gap-1.5">
                 <div className="w-3 h-3 rounded-full bg-red-500/20 border border-red-500"></div>
                 <div className="w-3 h-3 rounded-full bg-yellow-500/20 border border-yellow-500"></div>
                 <div className="w-3 h-3 rounded-full bg-green-500/20 border border-green-500"></div>
               </div>
-              <span className="text-xs font-mono text-gray-500 ml-2">soup-cli output</span>
+              <span className="text-xs font-mono text-gray-500 ml-2">{isDemo ? 'Sample run log' : 'Training log'}</span>
             </div>
             
             <div className="flex-1 p-4 font-mono text-xs overflow-y-auto" style={{ lineHeight: '1.6' }}>
               {logs.length === 0 ? (
-                <div className="text-gray-600 italic">No training session active. Click Start to begin...</div>
+                <div className="text-gray-600 italic">{isDemo ? 'Start the sample run to see activity here.' : 'No training session active.'}</div>
               ) : (
                 logs.map((log, i) => (
                   <div key={i} className={`${
