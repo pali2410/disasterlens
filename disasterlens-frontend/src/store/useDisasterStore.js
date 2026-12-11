@@ -58,9 +58,9 @@ export const useDisasterStore = create((set, get) => ({
 
   // ── UI state ──────────────────────────────────────────────────────────────
   activeTab: 'dashboard',
-  sidebarOpen: true,
+  sidebarOpen: !isDemo,
   rightSidebarOpen: false,
-  feedSidebarOpen: false,
+  feedSidebarOpen: isDemo,
   chatSidebarOpen: false,
   pendingChatMessage: null,
   predictiveModalOpen: false,
