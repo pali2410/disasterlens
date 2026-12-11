@@ -13,6 +13,9 @@ import {
   Mic,
 } from "lucide-react";
 
+import { isDemo } from '../../config/demoMode';
+import { demoEvents, getDemoResponsePlan } from '../../services/demoScenarios';
+
 // Custom Unique DisasterLens AI Holographic Optic Emblem
 function DisasterLensAILogo({ size = 24, className = "" }) {
   return (
@@ -125,7 +128,7 @@ function DisasterChat({ }, ref) {
       setMessages([
         {
           role: "assistant",
-          content: `**DisasterLens AI** is ready to analyze **${selectedEvent.title || "this event"}**.\n\nI have full access to all event data. Ask me anything  evacuations, casualty estimates, emergency coordination, risk assessment, or response planning.`,
+          content: isDemo ? `Exercise selected: **${selectedEvent.title}**. Ask for a summary, risks, or a drill checklist.` : `**DisasterLens AI** is ready to analyze **${selectedEvent.title || "this event"}**.\n\nI have full access to all event data. Ask me anything  evacuations, casualty estimates, emergency coordination, risk assessment, or response planning.`,
           id: Date.now(),
         },
       ]);
@@ -164,6 +167,22 @@ function DisasterChat({ }, ref) {
       setInput("");
       const userMsg = { role: "user", content: userText, id: Date.now(), isVoice };
       const newMessages = [...messages, userMsg];
+      if (isDemo) {
+        const event = selectedEvent || demoEvents.find(item => userText.toLowerCase().includes(item.city.toLowerCase()));
+        let content = 'Choose an exercise on the globe or ask about Gandhinagar, Ahmedabad, Tokyo, Los Angeles, or Manila.';
+        if (event) {
+          const plan = getDemoResponsePlan(event);
+          if (/casualt|population/i.test(userText)) {
+            content = 'This exercise has no casualty or population estimates.';
+          } else if (/plan|timeline|action|response|checklist|evacuat/i.test(userText)) {
+            content = plan.recommendedActions.map(action => `- ${action}`).join("\n");
+          } else {
+            content = plan.executiveSummary;
+          }
+        }
+        setMessages([...newMessages, { role: "assistant", content, id: userMsg.id + 1 }]);
+        return;
+      }
       setMessages(newMessages);
       setStreaming(true);
       setStreamingText("");
@@ -274,7 +293,7 @@ function DisasterChat({ }, ref) {
             <DisasterLensAILogo size={22} />
           </div>
           <div>
-            <div style={{ fontWeight:800, fontSize:13, color:'var(--text)' }}>DisasterLens AI</div>
+            <div style={{ fontWeight:800, fontSize:13, color:'var(--text)' }}>{isDemo ? 'Exercise Chat' : 'DisasterLens AI'}</div>
             <div style={{ fontSize:10, color: selectedEvent ? 'var(--emerald)' : 'var(--text-dim)', display:'flex', alignItems:'center', gap:4 }}>
               <div style={{ width:6, height:6, borderRadius:'50%', background: selectedEvent ? 'var(--emerald)' : 'var(--text-dim)' }} />
               {selectedEvent ? `Analyzing: ${(selectedEvent.title||'').substring(0,30)}...` : 'No event selected'}
@@ -342,7 +361,7 @@ function DisasterChat({ }, ref) {
                   marginBottom: 6,
                 }}
               >
-                DisasterLens AI
+                {isDemo ? 'Exercise Chat' : 'DisasterLens AI'}
               </div>
               <div
                 style={{
