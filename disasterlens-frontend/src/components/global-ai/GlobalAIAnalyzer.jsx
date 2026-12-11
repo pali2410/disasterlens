@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { isDemo } from '../../config/demoMode';
+import { demoEvents } from '../../services/demoScenarios';
 import { ShieldAlert, Cpu, MapPin } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { useDisasterStore } from '../../store/useDisasterStore';
@@ -24,6 +26,10 @@ export default function GlobalAIAnalyzer() {
   };
 
   const startStream = () => {
+    if (isDemo) {
+      setAiEvents(demoEvents);
+      return;
+    }
     setLoading(true);
     setIsStreaming(true);
     setAiEvents([]);
@@ -57,6 +63,7 @@ export default function GlobalAIAnalyzer() {
 
   useEffect(() => {
     startStream();
+    if (isDemo) return;
 
     const batchInterval = setInterval(() => {
       if (batchBufferRef.current.length > 0) {
@@ -79,7 +86,7 @@ export default function GlobalAIAnalyzer() {
       <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--neu-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
         <h3 style={{ color: 'var(--neu-accent)', fontWeight: 700, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
           <Cpu size={16} style={{ color: isStreaming ? '#f87171' : 'var(--neu-accent)' }} className={isStreaming ? 'animate-pulse' : ''} />
-          Global AI Feed
+          {isDemo ? 'Exercise Analysis' : 'Global AI Feed'}
         </h3>
         {isStreaming && (
           <span style={{ fontSize: 10, fontWeight: 700, padding: '3px 10px', borderRadius: 4, background: 'rgba(248,113,113,0.15)', color: '#f87171' }}>
@@ -103,7 +110,7 @@ export default function GlobalAIAnalyzer() {
         ) : data.length === 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: 10, color: 'var(--neu-text-light)' }}>
             <ShieldAlert size={28} style={{ color: 'var(--neu-accent)' }} />
-            <p style={{ fontSize: 14, fontWeight: 600, margin: 0 }}>No major disasters detected by AI.</p>
+            <p style={{ fontSize: 14, fontWeight: 600, margin: 0 }}>{isDemo ? 'No exercise scenarios match these filters.' : 'No major disasters detected by AI.'}</p>
           </div>
         ) : (
           visibleItems.map((item, idx) => {
