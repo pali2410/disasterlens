@@ -134,6 +134,8 @@ export default function GlobalAIAnalyzer() {
                     el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                   }
                 }}
+                className="dl-incident-card"
+                data-selected={isSelected || undefined}
                 onClick={() => selectEvent(item)}
                 style={{
                   background: isSelected ? 'rgba(232,160,69,0.15)' : 'var(--neu-bg)',
@@ -157,7 +159,7 @@ export default function GlobalAIAnalyzer() {
 
                 {/* Title */}
                 <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--neu-text)', lineHeight: 1.5, margin: '0 0 8px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                  {item.title}
+                  <button type="button" className="dl-incident-link" onClick={event => { event.stopPropagation(); selectEvent(item); }}>{item.title}</button>
                 </p>
 
                 {/* Location + time */}
