@@ -136,7 +136,7 @@ export default function LiveFeed() {
       <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--neu-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
         <h3 style={{ color: 'var(--neu-accent)', fontWeight: 700, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
           <Activity size={16} style={{ color: 'var(--neu-accent)' }} />
-          Real-Time Intelligence Feed
+          {isDemo ? 'Exercise Incident Feed' : 'Real-Time Intelligence Feed'}
         </h3>
         <span style={{ fontSize: 10, fontWeight: 700, padding: '3px 10px', borderRadius: 4, background: 'rgba(232,160,69,0.15)', color: 'var(--neu-accent)' }}>
           {events.length} EVENTS
@@ -146,7 +146,7 @@ export default function LiveFeed() {
       {/* Sub-header */}
       <div style={{ padding: '6px 16px', background: 'rgba(20, 21, 18, 0.03)', borderBottom: '1px solid var(--neu-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
         <span style={{ color: 'var(--neu-text-light)', fontSize: 11, fontWeight: 600 }}>
-          {activeTarget ? `Active Target: ${activeTarget}` : 'Global Stream'}
+          {activeTarget ? `Active Target: ${activeTarget}` : (isDemo ? 'Sample incidents' : 'Global Stream')}
         </span>
         <span style={{ color: 'var(--neu-text-light)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
           Sorted by Priority
